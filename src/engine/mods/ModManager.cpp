@@ -69,7 +69,16 @@ void GenerateAssetsMods() {
 }
 
 std::vector<std::string> ListMods() {
+#ifdef NSO_BUILD
+    // NSO builds mk64.o2r from the user's ROM beside the module (SHIP_APP_DIR); a copy in the save folder wins
+    const std::string main_path = Ship::Context::LocateFileAcrossAppDirs(game_asset_file);
+    if (!std::filesystem::exists(main_path)) {
+        SPDLOG_ERROR("NSO: {} not found", game_asset_file);
+        _Exit(1); // no dialog inside NSO: the PC Ports tab makes mk64.o2r
+    }
+#else
     const std::string main_path = Ship::Context::GetPathRelativeToAppDirectory(game_asset_file);
+#endif
     const std::string assets_path = Ship::Context::LocateFileAcrossAppDirs(engine_asset_file);
 
     std::vector<std::string> archiveFiles;
@@ -209,6 +218,13 @@ void AddCoreDependencies() {
 }
 
 void CheckMK64O2RExists() {
+#ifdef NSO_BUILD
+    if (!std::filesystem::exists(Ship::Context::LocateFileAcrossAppDirs(game_asset_file))) {
+        SPDLOG_ERROR("NSO: {} not found", game_asset_file);
+        _Exit(1);
+    }
+    return;
+#endif
     const std::string main_path = Ship::Context::GetPathRelativeToAppDirectory(game_asset_file);
 
     if (!std::filesystem::exists(main_path)) {

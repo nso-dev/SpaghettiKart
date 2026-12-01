@@ -315,7 +315,7 @@ extern "C" uint32_t GameEngine_GetInterpolationFrameCount() {
 }
 
 void GameEngine::ShowMessage(const char* title, const char* message, SDL_MessageBoxFlags type) {
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(NSO_BUILD) // no dialog inside NSO's window: the log only
     SPDLOG_ERROR(message);
 #else
     SDL_ShowSimpleMessageBox(type, title, message, nullptr);
@@ -327,7 +327,7 @@ int GameEngine::ShowYesNoBox(const char* title, const char* box) {
     int ret;
 #ifdef _WIN32
     ret = MessageBoxA(nullptr, box, title, MB_YESNO | MB_ICONQUESTION);
-#elif defined(__SWITCH__)
+#elif defined(__SWITCH__) || defined(NSO_BUILD) // no dialog inside NSO's window: yes, logged
     SPDLOG_ERROR(box);
     return IDYES;
 #else

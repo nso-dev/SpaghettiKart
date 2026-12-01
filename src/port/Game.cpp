@@ -993,6 +993,40 @@ void push_frame() {
     // Graphics_ThreadUpdate();w
 }
 
+#ifdef NSO_BUILD
+// @nso spaghettimod.cpp: main() below up to its frame loop (NSO calls push_frame() per frame).
+void NsoGameInit() {
+    GameEngine::Create();
+    audio_init();
+    sound_init();
+
+    CustomEngineInit();
+
+    switch (CVarGetInteger("gSkipIntro", 0)) {
+        case 0:
+            gMenuSelection = HARBOUR_MASTERS_MENU;
+            break;
+        case 1:
+            gMenuSelection = LOGO_INTRO_MENU;
+            break;
+        case 2:
+            gMenuSelection = START_MENU;
+            break;
+        case 3:
+            gMenuSelection = MAIN_MENU;
+            break;
+    }
+
+    // Debug mode override gSkipIntro
+    if (CVarGetInteger("gEnableDebugMode", 0) == true) {
+        gMenuSelection = START_MENU;
+    }
+
+    thread5_game_loop();
+    gEditor.Load();
+}
+#endif
+
 void CM_ThrowRuntimeError(const char* fmt, ...) {
     char error_mesg[2048];
 
@@ -1006,12 +1040,14 @@ void CM_ThrowRuntimeError(const char* fmt, ...) {
 
     SPDLOG_ERROR(error_mesg);
 
+#ifndef NSO_BUILD // no dialog inside NSO's window: the log only
     SDL_ShowSimpleMessageBox(
         SDL_MESSAGEBOX_ERROR,
         "You dropped your plate of Spaghetti!",
         error_mesg,
         NULL
     );
+#endif
 
     exit(EXIT_FAILURE);
 }

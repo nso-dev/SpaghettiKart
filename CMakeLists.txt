@@ -134,6 +134,12 @@ target_include_directories(
                           ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(${PROJECT_NAME} PRIVATE YAML_CPP_STATIC_DEFINE)
 
+# NSO hosts the game in its own window (no dialogs; mk64.o2r may sit beside the module).
+option(NSO_BUILD "Build for the NSO launcher" OFF)
+if(NSO_BUILD)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE NSO_BUILD)
+endif()
+
 if(SPAGHETTIKART_IOS)
   target_compile_definitions(${PROJECT_NAME} PRIVATE PLATFORM_IOS=1)
   set_xcode_property(${PROJECT_NAME} PRODUCT_BUNDLE_IDENTIFIER ${PROJECT_ID}
