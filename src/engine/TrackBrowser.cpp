@@ -1,4 +1,5 @@
 #include "TrackBrowser.h"
+#include "port/nso_heap.h"
 #include "port/Engine.h"
 #include "engine/editor/SceneManager.h"
 #include "engine/tracks/CustomTrack.h"
@@ -23,6 +24,9 @@ void TrackBrowser::FindCustomTracks() {
         // The track has a valid scene file, add it to the registry
         if (manager->HasFile(sceneFile)) {
             auto archive = manager->GetArchiveFromFile(sceneFile);
+#ifdef NSO_BUILD
+            archive = NsoUnowned(archive); // @nso tracks keep it in game memory (port/nso_heap.h)
+#endif
 
             TrackInfo info;
             info.Path = dir;
@@ -56,6 +60,9 @@ void TrackBrowser::FindCustomTracks() {
 
                 // Create the track
                 auto archive = manager->GetArchiveFromFile(file);
+#ifdef NSO_BUILD
+                archive = NsoUnowned(archive); // @nso tracks keep it in game memory (port/nso_heap.h)
+#endif
                 auto track = std::make_unique<CustomTrack>();
                 track->Archive = archive;
                 track->ResourceName = info.ResourceName;

@@ -985,10 +985,19 @@ static void ApplyPendingReset() {
 
 void push_frame() {
     ApplyPendingReset();
+#ifdef NSO_BUILD
+    // @nso The update's sound first, then its logic: the sound thread reads what the logic writes,
+    // and running both at once makes a rewound or fast-forwarded stretch play out differently.
+    GameEngine::StartAudioFrame();
+    GameEngine::EndAudioFrame();
+    GameEngine::Instance->StartFrame();
+    thread5_iteration();
+#else
     GameEngine::StartAudioFrame();
     GameEngine::Instance->StartFrame();
     thread5_iteration();
     GameEngine::EndAudioFrame();
+#endif
     // thread5_game_loop();
     // Graphics_ThreadUpdate();w
 }

@@ -1,3 +1,4 @@
+#include "port/nso_heap.h"
 #include "SceneManager.h"
 
 #include "port/Game.h"
@@ -118,6 +119,10 @@ namespace TrackEditor {
          * Manually loading a custom asset file (scene.json) with no extractor class means that
          * the init data needs to be manually populated
          */
+#ifdef NSO_BUILD
+        std::shared_ptr<Ship::IResource> nsoRes;
+        { NsoRealHeap nsoHeap; // @nso the resource manager keeps initData and the resource
+#endif
         auto initData = std::make_shared<Ship::ResourceInitData>();
         initData->Parent = track->Archive;
         initData->Format = RESOURCE_FORMAT_BINARY;
@@ -127,8 +132,14 @@ namespace TrackEditor {
 
         // Load the scene file and return the json data
         Ship::ResourceIdentifier id(sceneFile, 0, track->Archive);
+#ifdef NSO_BUILD
+        nsoRes = GameEngine::Instance->context->GetResourceManager()->LoadResource(id, true, initData);
+        }
+        nlohmann::json data = std::static_pointer_cast<Ship::Json>(nsoRes)->Data;
+#else
         nlohmann::json data = std::static_pointer_cast<Ship::Json>(
             GameEngine::Instance->context->GetResourceManager()->LoadResource(id, true, initData))->Data;
+#endif
 
         // Check that the data is valid
         if (data.is_null() || !data.is_object() || data.empty()) {
@@ -159,6 +170,10 @@ namespace TrackEditor {
          * Manually loading a custom asset file (scene.json) with no extractor class means that
          * the init data needs to be manually populated
          */
+#ifdef NSO_BUILD
+        std::shared_ptr<Ship::IResource> nsoRes;
+        { NsoRealHeap nsoHeap; // @nso the resource manager keeps initData and the resource
+#endif
         auto initData = std::make_shared<Ship::ResourceInitData>();
         initData->Parent = archive;
         initData->Format = RESOURCE_FORMAT_BINARY;
@@ -168,8 +183,14 @@ namespace TrackEditor {
 
         // Load the scene file and return the json data
         Ship::ResourceIdentifier id(sceneFile, 0, archive);
+#ifdef NSO_BUILD
+        nsoRes = GameEngine::Instance->context->GetResourceManager()->LoadResource(id, true, initData);
+        }
+        nlohmann::json data = std::static_pointer_cast<Ship::Json>(nsoRes)->Data;
+#else
         nlohmann::json data = std::static_pointer_cast<Ship::Json>(
             GameEngine::Instance->context->GetResourceManager()->LoadResource(id, true, initData))->Data;
+#endif
 
         // Check that the data is valid
         if (data.is_null() || !data.is_object() || data.empty()) {
@@ -199,6 +220,10 @@ namespace TrackEditor {
         * Manually loading a custom asset file with no extractor class means that
         * the init data needs to be manually populated
         */
+#ifdef NSO_BUILD
+        std::shared_ptr<MK64::Minimap> ptr;
+        { NsoRealHeap nsoHeap; // @nso the resource manager keeps initData and the resource
+#endif
         auto initData = std::make_shared<Ship::ResourceInitData>();
         initData->Parent = track->Archive;
         initData->Format = RESOURCE_FORMAT_BINARY;
@@ -206,8 +231,14 @@ namespace TrackEditor {
         initData->Type = static_cast<uint32_t>(MK64::ResourceType::Minimap);
         initData->ResourceVersion = 0;
 
+#ifdef NSO_BUILD
+        ptr = std::static_pointer_cast<MK64::Minimap>(
+            GameEngine::Instance->context->GetResourceManager()->LoadResource(minimapPath, true, initData));
+        }
+#else
         std::shared_ptr<MK64::Minimap> ptr = std::static_pointer_cast<MK64::Minimap>(
             GameEngine::Instance->context->GetResourceManager()->LoadResource(minimapPath, true, initData));
+#endif
 
         if (ptr) {
             SPDLOG_INFO("  Minimap Loaded!");
