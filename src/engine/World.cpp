@@ -161,7 +161,26 @@ void World::TickActors() {
     // This only ticks modded actors
     for (auto& actor : Actors) {
         if (actor->IsMod()) { // Do not tick unported C actors
+            const float timeScale = gGameTimeScale;
+            Vec3f oldPos, oldVelocity;
+            Vec3s oldRot;
+            const float oldSpeed = actor->Speed;
+            if (timeScale < 1.0f) {
+                for (int axis = 0; axis < 3; axis++) {
+                    oldPos[axis] = actor->Pos[axis];
+                    oldVelocity[axis] = actor->Velocity[axis];
+                    oldRot[axis] = actor->Rot[axis];
+                }
+            }
             actor->Tick();
+            if (timeScale < 1.0f) {
+                for (int axis = 0; axis < 3; axis++) {
+                    actor->Pos[axis] = oldPos[axis] + (actor->Pos[axis] - oldPos[axis]) * timeScale;
+                    actor->Velocity[axis] = oldVelocity[axis] + (actor->Velocity[axis] - oldVelocity[axis]) * timeScale;
+                    actor->Rot[axis] = oldRot[axis] + (s16)((s16)(actor->Rot[axis] - oldRot[axis]) * timeScale);
+                }
+                actor->Speed = oldSpeed + (actor->Speed - oldSpeed) * timeScale;
+            }
         }
     }
 }

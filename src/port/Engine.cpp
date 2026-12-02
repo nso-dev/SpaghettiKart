@@ -68,6 +68,16 @@ Fast::Interpreter* GetInterpreter() {
 
 GameEngine* GameEngine::Instance;
 
+/* NSO's embedded module provides a target rate. Native builds leave this weak
+ * hook unresolved and keep the port's normal interpolation behavior. */
+extern "C" int NsoLusTargetFPS(void) __attribute__((weak));
+
+static uint32_t EmbeddedTargetFPS() {
+    if (NsoLusTargetFPS == nullptr) return 0;
+    const int fps = NsoLusTargetFPS();
+    return fps >= 30 ? std::min<uint32_t>(fps, 360) : 0;   /* NSO: up to the slider's 360 */
+}
+
 bool CreateDirectoryRecursive(std::string const& dirName, std::error_code& err) {
     err.clear();
     if (!std::filesystem::create_directories(dirName, err)) {
@@ -294,6 +304,9 @@ bool GameEngine::GenAssetFile() {
 }
 
 uint32_t GameEngine::GetInterpolationFPS() {
+    if (const uint32_t embeddedFps = EmbeddedTargetFPS(); embeddedFps != 0) {
+        return embeddedFps;
+    }
     if (CVarGetInteger("gMatchRefreshRate", 0)) {
         return Ship::Context::GetRawInstance()->GetWindow()->GetCurrentRefreshRate();
 
@@ -307,7 +320,16 @@ uint32_t GameEngine::GetInterpolationFPS() {
 }
 
 uint32_t GameEngine::GetInterpolationFrameCount() {
+    if (EmbeddedTargetFPS() != 0) return 1;
     return ceil((float) GetInterpolationFPS() / (60.0f / 2 /*gVIsPerFrame*/));
+}
+
+extern "C" uint32_t GameEngine_GetInterpolationFPS() {
+    return GameEngine::GetInterpolationFPS();
+}
+
+extern "C" bool GameEngine_IsEmbedded() {
+    return EmbeddedTargetFPS() != 0;
 }
 
 extern "C" uint32_t GameEngine_GetInterpolationFrameCount() {
@@ -433,6 +455,14 @@ void GameEngine::RunCommands(Gfx* pool, const std::vector<std::unordered_map<Mtx
  */
 void GameEngine::ProcessGfxCommands(Gfx* pool) {
     std::vector<std::unordered_map<Mtx*, MtxF>> mtx_replacements;
+    if (EmbeddedTargetFPS() != 0) {
+        /* The NSO host paces one real game update and one draw per host frame. */
+        auto wnd = std::dynamic_pointer_cast<Fast::Fast3dWindow>(Ship::Context::GetRawInstance()->GetWindow());
+        if (wnd != nullptr) wnd->SetMaximumFrameLatency(1);
+        mtx_replacements.emplace_back();
+        RunCommands(pool, mtx_replacements);
+        return;
+    }
     int target_fps = GameEngine::Instance->GetInterpolationFPS();
     if (CVarGetInteger("gModifyInterpolationTargetFPS", 0)) {
         target_fps = CVarGetInteger("gInterpolationTargetFPS", 60);
@@ -494,7 +524,32 @@ void GameEngine::HandleAudioThread() {
         std::unique_lock<std::mutex> Lock(audio.mutex);
 
         int samples_left = AudioPlayerBuffered();
+        /* NSO: sound frames stay at 30 a second of game time at any FPS (push_frame, NsoLusAudioFramesDue),
+         * so the usual sizes apply; the snapshot's per-FPS sample count (music sped up with the FPS) is off. */
         u32 num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
+#if 0
+        u32 num_audio_samples_unused;
+        const uint32_t embeddedFps = EmbeddedTargetFPS();
+        if (embeddedFps != 0) {
+            /* The embedded bridge captures 26.8 kHz. Generate the exact average
+             * sample count for this update rate, carrying fractional samples
+             * between updates so 90 Hz does not accumulate drift. */
+            static uint32_t previousFps = 0;
+            static double sampleRemainder = 0.0;
+            if (previousFps != embeddedFps) {
+                previousFps = embeddedFps;
+                sampleRemainder = 0.0;
+            }
+            const double exactSamples = 26800.0 / (2.0 * embeddedFps) + sampleRemainder;
+            num_audio_samples = (u32)exactSamples;
+            sampleRemainder = exactSamples - num_audio_samples;
+            if (num_audio_samples < 1) num_audio_samples = 1;
+            if (num_audio_samples > SAMPLES_HIGH) num_audio_samples = SAMPLES_HIGH;
+        } else {
+            num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
+        }
+
+#endif
 
         s16 nas_buffer[SAMPLES_PER_FRAME] = { 0 };
         f32 hmas_buffer[SAMPLES_PER_FRAME] = { 0 };

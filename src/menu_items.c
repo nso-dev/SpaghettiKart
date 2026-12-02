@@ -53,6 +53,7 @@
 #include "src/port/interpolation/FrameInterpolation.h"
 #include "audio/heap.h"
 #include <assets/models/startup_logo.h>
+#include "port/NsoTime.h"
 
 const char* GetCupName(void);
 
@@ -2602,7 +2603,7 @@ void func_80094A64(UNUSED struct GfxPool* pool) {
     }
 
     func_8009CA2C();
-    gCycleFlashMenu += 1;
+    NSO_TADD(gCycleFlashMenu, 1); /* NSO: game time (was gCycleFlashMenu += 1;) */
     gDPPipeSync(gDisplayListHead++);
     gSPDisplayList(gDisplayListHead++, D_020076B0);
 }
@@ -2840,7 +2841,7 @@ void func_80095574(void) {
         func_80057778();
     }
     if (gDebugMenuSelection == DEBUG_MENU_DISABLED) {
-        gMenuTimingCounter += 1;
+        NSO_TADD(gMenuTimingCounter, 1); /* NSO: game time (was gMenuTimingCounter += 1;) */
     } else {
         gMenuTimingCounter = 3;
     }
@@ -4228,7 +4229,7 @@ MenuTexture* func_8009A878(struct_8018DEE0_entry* arg0) {
         arg0->sequenceIndex = 0;
         arg0->frameCountDown = 0;
     }
-    arg0->frameCountDown--;
+    NSO_TADD(arg0->frameCountDown, -1); /* NSO: game time (was arg0->frameCountDown--;) */
     if (arg0->frameCountDown <= 0) {
         arg0->sequenceIndex++;
         // Again, hail the fake match gods
@@ -4261,7 +4262,7 @@ MenuTexture* func_8009A944(struct_8018DEE0_entry* arg0, s32 arg1) {
         arg0->sequenceIndex = 0;
         arg0->frameCountDown = 0;
     }
-    arg0->frameCountDown--;
+    NSO_TADD(arg0->frameCountDown, -1); /* NSO: game time (was arg0->frameCountDown--;) */
     if (arg0->frameCountDown <= 0) {
         arg0->sequenceIndex++;
         var_v0 = ((test = temp_v1) + arg0->sequenceIndex);
@@ -5046,7 +5047,7 @@ void draw_fade_in(s32 arg0, s32 arg1, s32 arg2) {
     }
 
     if ((arg1 == 0) &&
-        (gCurrentTransitionTime[arg0] += 1, (gCurrentTransitionTime[arg0] >= gTransitionDuration[arg0]))) {
+        (NSO_TADD(gCurrentTransitionTime[arg0], 1), /* NSO: game time */ (gCurrentTransitionTime[arg0] >= gTransitionDuration[arg0]))) {
         if (gGamestate == 4) {
             gTransitionType[arg0] = 6;
             return;
@@ -5495,7 +5496,7 @@ void func_8009D77C(s32 arg0, s32 arg1, s32 arg2) {
     }
 
     if (arg1 == 0) {
-        gCurrentTransitionTime[arg0]++;
+        NSO_TADD(gCurrentTransitionTime[arg0], 1); /* NSO: game time (was gCurrentTransitionTime[arg0]++;) */
         if ((gTransitionDuration[arg0] + 1) < gCurrentTransitionTime[arg0]) {
             func_8009CE64(arg0);
         }
@@ -5576,7 +5577,7 @@ void func_8009D998(s32 arg0) {
 void func_8009DAA8(void) {
     u32 var_t0;
 
-    gCurrentTransitionTime[4]++;
+    NSO_TADD(gCurrentTransitionTime[4], 1); /* NSO: game time (was gCurrentTransitionTime[4]++;) */
     if (gCurrentTransitionTime[4] >= (gTransitionDuration[4] + 1)) {
         func_8009CE64(4);
     }
@@ -5595,7 +5596,7 @@ void func_8009DB8C(void) {
     u32 var_s3;
     s32 var_v1;
 
-    gCurrentTransitionTime[4]++;
+    NSO_TADD(gCurrentTransitionTime[4], 1); /* NSO: game time (was gCurrentTransitionTime[4]++;) */
     // why?
     var_v1 = gCurrentTransitionTime[4];
     if ((u32) var_v1 >= gTransitionDuration[4]) {
@@ -7620,7 +7621,7 @@ void func_800A2D1C(MenuItem* arg0) {
             arg0->param1 = 0x28;
             break;
         case 2:
-            arg0->param1 -= 2;
+            NSO_TADD(arg0->param1, -(2)); /* NSO: game time (was arg0->param1 -= 2;) */
             if (arg0->param1 > 0) {
                 gDisplayListHead = func_80098FC8_wide(gDisplayListHead, 0, 0, 0x13F, arg0->param1);
                 gDisplayListHead = func_80098FC8_wide(gDisplayListHead, 0, 0xEF - arg0->param1, 0x13F, 0xEF);
@@ -7632,7 +7633,7 @@ void func_800A2D1C(MenuItem* arg0) {
             if ((gModeSelection != GRAND_PRIX) || (gPlayerCountSelection1 != 1) || (gDemoUseController != 0)) {
                 arg0->type = 0;
             } else {
-                arg0->param1 -= 2;
+                NSO_TADD(arg0->param1, -(2)); /* NSO: game time (was arg0->param1 -= 2;) */
                 if (arg0->param1 > 0) {
                     gDisplayListHead = func_80098FC8_wide(gDisplayListHead, 0, 0, 0x13F, arg0->param1);
                     gDisplayListHead = func_80098FC8_wide(gDisplayListHead, 0, 0xEF - arg0->param1, 0x13F, 0xEF);
@@ -8737,7 +8738,7 @@ void pause_menu_item_box_cursor(MenuItem* arg0, Unk_D_800E70A0* arg1) {
     mtx = GetEffectMatrix();
     mtx2 = GetEffectMatrix();
     if (arg0->paramf > 1.5) {
-        arg0->paramf *= 0.95;
+        arg0->paramf *= powf(0.95f, gGameTimeScale); /* NSO: game time (was *= 0.95) */
     } else {
         arg0->paramf = 1.5;
     }
@@ -9115,28 +9116,28 @@ void handle_menus_with_pri_arg(s32 priSpecial) {
         switch (type) {
             case MENU_ITEM_UI_HARBOUR_MASTERS:
                 HM_TickIntro();
-                menuItem->param1++;
+                NSO_TADD(menuItem->param1, 1); /* NSO: game time (was menuItem->param1++;) */
                 break;
             case MENU_ITEM_UI_LOGO_INTRO:
                 if (sIntroLogoTimer < 80) {
                     sIntroModelSpeed = 3.0f;
                 } else if (sIntroLogoTimer < 90) {
                     if (sIntroModelMotionSpeed < 1.0) {
-                        sIntroModelMotionSpeed += 0.1;
+                        NSO_TADDF(sIntroModelMotionSpeed, 0.1); /* NSO: game time (was sIntroModelMotionSpeed += 0.1;) */
                     }
-                    sIntroModelSpeed += 0.1;
+                    NSO_TADDF(sIntroModelSpeed, 0.1); /* NSO: game time (was sIntroModelSpeed += 0.1;) */
                 } else if (sIntroLogoTimer < 160) {
-                    sIntroModelSpeed += 0.1;
+                    NSO_TADDF(sIntroModelSpeed, 0.1); /* NSO: game time (was sIntroModelSpeed += 0.1;) */
                 } else if (sIntroLogoTimer < 400) {
-                    sIntroModelSpeed += 0.3;
+                    NSO_TADDF(sIntroModelSpeed, 0.3); /* NSO: game time (was sIntroModelSpeed += 0.3;) */
                 }
-                gIntroModelRotY -= sIntroModelSpeed;
-                sIntroLogoTimer += 1;
+                NSO_TADDF(gIntroModelRotY, -(sIntroModelSpeed)); /* NSO: game time (was gIntroModelRotY -= sIntroModelSpeed;) */
+                NSO_TADD(sIntroLogoTimer, 1); /* NSO: game time (was sIntroLogoTimer += 1;) */
                 if (gIntroModelRotY < -360.0f) {
                     gIntroModelRotY += 360.0f;
                 }
-                menuItem->param1++;
-                if (menuItem->param1 == 0x000000B4) {
+                const s32 nsoLogoStepped = NSO_TICK(menuItem->param1); /* NSO: game time (was menuItem->param1++;) */
+                if (nsoLogoStepped && (menuItem->param1 == 0x000000B4)) {
                     func_8009E000(40);
                     func_800CA388(100);
                     gMenuFadeType = 0;
@@ -9814,7 +9815,7 @@ void func_800A9208(MenuItem* arg0, s32 columnTarget) {
             }
         }
     }
-    arg0->column += step;
+    NSO_TADD(arg0->column, step); /* NSO: game time (was arg0->column += step;) */
 }
 
 void func_800A9278(MenuItem* arg0, s32 rowTarget) {
@@ -9833,7 +9834,7 @@ void func_800A9278(MenuItem* arg0, s32 rowTarget) {
             }
         }
     }
-    arg0->row += step;
+    NSO_TADD(arg0->row, step); /* NSO: game time (was arg0->row += step;) */
 }
 
 void func_800A92E8(MenuItem* arg0, s32 columnTarget) {
@@ -9848,7 +9849,7 @@ void func_800A92E8(MenuItem* arg0, s32 columnTarget) {
             if (step < 8) {
                 step = 8;
             }
-            arg0->column += step;
+            NSO_TADD(arg0->column, step); /* NSO: game time (was arg0->column += step;) */
             if (columnTarget < arg0->column) {
                 arg0->column = columnTarget;
             }
@@ -9860,7 +9861,7 @@ void func_800A92E8(MenuItem* arg0, s32 columnTarget) {
             if (step < -8) {
                 step = -8;
             }
-            arg0->column += step;
+            NSO_TADD(arg0->column, step); /* NSO: game time (was arg0->column += step;) */
             if (arg0->column < columnTarget) {
                 arg0->column = columnTarget;
             }
@@ -9923,7 +9924,7 @@ void func_800A94C8(MenuItem* arg0, s32 columnTarget, s32 arg2) {
     s32 step;
 
     if (columnTarget == arg0->column) {
-        arg0->column += arg2;
+        NSO_TADD(arg0->column, arg2); /* NSO: game time (was arg0->column += arg2;) */
     } else {
         step = columnTarget - arg0->column;
         if (step != 0) {
@@ -9939,7 +9940,7 @@ void func_800A94C8(MenuItem* arg0, s32 columnTarget, s32 arg2) {
                 }
             }
         }
-        arg0->column -= step;
+        NSO_TADD(arg0->column, -(step)); /* NSO: game time (was arg0->column -= step;) */
     }
 }
 
@@ -9952,7 +9953,7 @@ void func_800A954C(MenuItem* arg0) {
         // Move highlight from red to  yellow
         arg0->param2 = (s32) (u32) ((((f64) (f32) arg0->param1 * 127.0) / 12.0) + 128.0);
     }
-    arg0->param1++;
+    NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
     if (arg0->param1 >= 0xC) {
         // Every 13 (0xC) frames reverse direction
         arg0->param1 = 0;
@@ -9996,7 +9997,7 @@ void func_800A97BC(MenuItem* arg0) {
 
     switch (gControllerPakScrollDirection) {
         case 1:
-            arg0->row -= 2;
+            NSO_TADD(arg0->row, -(2)); /* NSO: game time (was arg0->row -= 2;) */
             if (arg0->row < 0x60) {
                 arg0->row = 0x69;
                 gControllerPakScrollDirection = 0;
@@ -10017,7 +10018,7 @@ void func_800A97BC(MenuItem* arg0) {
 
             break;
         case 2:
-            arg0->row += 2;
+            NSO_TADD(arg0->row, 2); /* NSO: game time (was arg0->row += 2;) */
             if (arg0->row >= 0x73) {
                 arg0->row = 0x69;
                 gControllerPakScrollDirection = 0;
@@ -10086,7 +10087,7 @@ void update_ok_menu_item(MenuItem* arg0) {
             break;
         case 3:
             if (arg0->param1 < 0x20) {
-                arg0->param1 += 2;
+                NSO_TADD(arg0->param1, 2); /* NSO: game time (was arg0->param1 += 2;) */
                 if (arg0->param1 >= 0x20) {
                     arg0->param1 = 0x00000020;
                 }
@@ -10148,7 +10149,7 @@ void func_800A9C40(MenuItem* arg0) {
                 arg0->param1 = 0x00000020;
             } else {
                 if (arg0->param1 < 0x20) {
-                    arg0->param1 += 2;
+                    NSO_TADD(arg0->param1, 2); /* NSO: game time (was arg0->param1 += 2;) */
                     if (arg0->param1 >= 0x20) {
                         arg0->param1 = 0x00000020;
                     }
@@ -10556,7 +10557,7 @@ void func_800AAA9C(MenuItem* arg0) {
                 arg0->param1 = 0x00000020;
             } else {
                 if (arg0->param1 < 0x20) {
-                    arg0->param1 += (arg0->param1 / 12) + 2;
+                    NSO_TADD(arg0->param1, (arg0->param1 / 12) + 2); /* NSO: game time (was arg0->param1 += (arg0->param1 / 12) + 2;) */
                     if (arg0->param1 >= 0x20) {
                         arg0->param1 = 0x00000020;
                     }
@@ -10875,7 +10876,7 @@ void func_800AB098(MenuItem* arg0) {
         // Purposeful fallthrough
         case 1:
             if (arg0->param1 < 32) {
-                arg0->param1 += 2;
+                NSO_TADD(arg0->param1, 2); /* NSO: game time (was arg0->param1 += 2;) */
                 if (arg0->param1 >= 32) {
                     arg0->param1 = 32;
                 }
@@ -10981,7 +10982,7 @@ void func_800AB314(MenuItem* arg0) {
             switch (arg0->state) {
                 case 0:
                     if ((arg0->param1 / 4) == (s32) GetCupIndex()) {
-                        arg0->param2++;
+                        NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
                         if (arg0->param2 >= 0x33) {
                             arg0->state = one;
                             arg0->param2 = 0;
@@ -11003,7 +11004,7 @@ void func_800AB314(MenuItem* arg0) {
                         arg0->param2 = 0;
                         arg0->param1 = 0;
                     } else {
-                        arg0->param2++;
+                        NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
                         if (arg0->param2 >= 0x1F) {
                             arg0->param2 = 0;
                             arg0->param1 = (GetCupIndex() * 4) + (((arg0->param1 % 4) + one) % 4);
@@ -11016,7 +11017,7 @@ void func_800AB314(MenuItem* arg0) {
                     }
                     break;
                 case 2:
-                    arg0->param2++;
+                    NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
                     if (arg0->param2 >= 0x1A) {
                         arg0->state = 3;
                         arg0->param2 = 0;
@@ -11142,7 +11143,7 @@ void func_800ABB24(MenuItem* arg0) {
     temp_v1 = &D_800E7430[thing / 4];
     arg0->column = temp_v1->column - 2;
     arg0->row = temp_v1->row + ((thing % 4) * 0x32) + 0x13;
-    arg0->param1 += 0x10;
+    NSO_TADD(arg0->param1, 0x10); /* NSO: game time (was arg0->param1 += 0x10;) */
     if (arg0->param1 >= 0x100) {
         arg0->param1 -= 0x100;
         arg0->param2 = (s32) (arg0->param2 + 1) % 3;
@@ -11169,7 +11170,7 @@ void func_800ABC38(MenuItem* arg0) {
             break;
         case 2:
             if (arg0->row >= -0x13) {
-                arg0->row -= 2;
+                NSO_TADD(arg0->row, -(2)); /* NSO: game time (was arg0->row -= 2;) */
             } else {
                 arg0->type = 0;
             }
@@ -11179,7 +11180,7 @@ void func_800ABC38(MenuItem* arg0) {
                 arg0->type = 0;
             } else {
                 if (arg0->row >= -0x13) {
-                    arg0->row -= 2;
+                    NSO_TADD(arg0->row, -(2)); /* NSO: game time (was arg0->row -= 2;) */
                 } else {
                     arg0->type = 0;
                 }
@@ -11212,7 +11213,7 @@ void func_800ABCF4(MenuItem* arg0) {
         case 2:
             func_800A9208(arg0, arg0->param2);
             arg0->param1 = (s32) (arg0->param2 - arg0->column) / 4;
-            arg0->D_8018DEE0_index++;
+            NSO_TADD(arg0->D_8018DEE0_index, 1); /* NSO: game time (was arg0->D_8018DEE0_index++;) */
             temp_f0 = (f64) (arg0->D_8018DEE0_index - 0xA);
             arg0->paramf = (f32) ((temp_f0 * 0.0085 * temp_f0) + 0.4);
             if ((arg0->D_8018DEE0_index >= 9) && ((f64) arg0->paramf > 1.0)) {
@@ -11231,7 +11232,7 @@ void func_800ABEAC(MenuItem* arg0) {
             break;
         case 2:
             if (arg0->row < 0x104) {
-                arg0->row += 2;
+                NSO_TADD(arg0->row, 2); /* NSO: game time (was arg0->row += 2;) */
             } else {
                 arg0->type = 0;
             }
@@ -11241,7 +11242,7 @@ void func_800ABEAC(MenuItem* arg0) {
                 arg0->type = 0;
             } else {
                 if (arg0->row < 0x104) {
-                    arg0->row += 2;
+                    NSO_TADD(arg0->row, 2); /* NSO: game time (was arg0->row += 2;) */
                 } else {
                     arg0->type = 0;
                 }
@@ -11272,7 +11273,7 @@ void func_800ABF68(MenuItem* arg0) {
         case 2:
             func_800A9208(arg0, arg0->param2);
             arg0->param1 = (arg0->column - arg0->param2) / 4;
-            arg0->D_8018DEE0_index++;
+            NSO_TADD(arg0->D_8018DEE0_index, 1); /* NSO: game time (was arg0->D_8018DEE0_index++;) */
             arg0->paramf = ((arg0->D_8018DEE0_index - 0xA) * 0.0085 * (arg0->D_8018DEE0_index - 0xA)) + 0.4;
             if ((arg0->D_8018DEE0_index >= 9) && ((f64) arg0->paramf > 1.0)) {
                 arg0->paramf = 1.0f;
@@ -11320,7 +11321,8 @@ void func_800AC128(MenuItem* arg0) {
 }
 
 void func_800AC300(MenuItem* arg0) {
-    if (arg0->param2 < ++arg0->param1) {
+    NSO_TADD(arg0->param1, 1); /* NSO: game time (was ++ in the test) */
+    if (arg0->param2 < arg0->param1) {
         arg0->type = 0;
     }
 }
@@ -11340,7 +11342,7 @@ void func_800AC324(MenuItem* arg0) {
             }
             break;
         case 2:
-            arg0->param2++;
+            NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
             if (((D_8018D9D8 != 0) || (arg0->param2 >= 0x5B)) && (D_800DDB24 != 0)) {
                 arg0->state = 3;
                 arg0->param1 = arg0->column;
@@ -11351,9 +11353,9 @@ void func_800AC324(MenuItem* arg0) {
             arg0->column = arg0->param1;
             if (arg0->param1 < 0x14A) {
                 if (D_8018D9D8 != 0) {
-                    arg0->param1 += 0x20;
+                    NSO_TADD(arg0->param1, 0x20); /* NSO: game time (was arg0->param1 += 0x20;) */
                 } else {
-                    arg0->param1 += 0x10;
+                    NSO_TADD(arg0->param1, 0x10); /* NSO: game time (was arg0->param1 += 0x10;) */
                 }
             } else {
                 arg0->type = 0;
@@ -11382,9 +11384,10 @@ void func_800AC458(MenuItem* arg0) {
             temp = (D_8018D9D8 != 0) ? 0x20 : 0x10;
 
             if ((arg0->param2 + temp) < 0) {
-                arg0->param2 += temp;
-                gScreenOneCtx->screenStartX += temp;
-                gScreenTwoCtx->screenStartX -= temp;
+                const s32 nsoSlide = nso_time_step(&arg0->param2, temp); /* NSO: game time, the same step for all three */
+                arg0->param2 += nsoSlide;
+                gScreenOneCtx->screenStartX += nsoSlide;
+                gScreenTwoCtx->screenStartX -= nsoSlide;
             } else {
                 arg0->param2 = 0;
                 arg0->column = 0;
@@ -11396,7 +11399,7 @@ void func_800AC458(MenuItem* arg0) {
             break;
         case 2:
             arg0->column = 0;
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (((D_8018D9D8 != 0) || (arg0->param1 >= 0x1F)) && (D_800DDB24 != 0)) {
                 arg0->state = 3;
                 arg0->param1 = 0;
@@ -11409,8 +11412,8 @@ void func_800AC458(MenuItem* arg0) {
         case 6:
             var_t1 = 0;
             var_a1 = arg0->state - 3;
-            arg0->param1++;
-            if (((arg0->param1 % 3) == 0) || (D_8018D9D8 != 0)) {
+            const s32 nsoStepped = NSO_TICK(arg0->param1); /* NSO: game time (was arg0->param1++;) */
+            if ((nsoStepped && ((arg0->param1 % 3) == 0)) || (D_8018D9D8 != 0)) {
                 if (sGPPointsCopy[var_a1] > 0) {
                     sGPPointsCopy[var_a1]--;
                     gGPPointsByCharacterId[gPlayers[gGPCurrentRacePlayerIdByRank[var_a1]].characterId] += 1;
@@ -11436,25 +11439,25 @@ void func_800AC458(MenuItem* arg0) {
             }
             break;
         case 7:
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if ((((D_8018D9D8 != 0) && (arg0->param1 >= 0xB)) || (arg0->param1 >= 0x3D)) && (D_800DDB24 != 0)) {
                 arg0->state = 8;
                 arg0->param1 = 0;
             }
             break;
         case 8:
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (D_8018D9D8 != 0) {
-                arg0->param1 += 5;
+                NSO_TADD(arg0->param1, 5); /* NSO: game time (was arg0->param1 += 5;) */
             }
             if (arg0->param1 >= 0x29) {
                 arg0->state = 9;
             }
             break;
         case 9:
-            arg0->param1--;
+            NSO_TADD(arg0->param1, -1); /* NSO: game time (was arg0->param1--;) */
             if (D_8018D9D8 != 0) {
-                arg0->param1 -= 5;
+                NSO_TADD(arg0->param1, -(5)); /* NSO: game time (was arg0->param1 -= 5;) */
             }
             if (arg0->param1 <= 0) {
                 arg0->state = 0x0000000A;
@@ -11470,7 +11473,7 @@ void func_800AC458(MenuItem* arg0) {
             }
             break;
         case 10:
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (arg0->param1 > 0) {
                 arg0->state = 0x0000000B;
                 arg0->param1 = 0;
@@ -11487,9 +11490,10 @@ void func_800AC458(MenuItem* arg0) {
         case 12:
             arg0->row = arg0->param2;
             if (arg0->param2 < 0xF0) {
-                arg0->param2 += 0x10;
-                gScreenOneCtx->screenStartY += 0x10;
-                gScreenTwoCtx->screenStartY -= 0x10;
+                const s32 nsoSlide = nso_time_step(&arg0->param2, 0x10); /* NSO: game time, the same step for all three */
+                arg0->param2 += nsoSlide;
+                gScreenOneCtx->screenStartY += nsoSlide;
+                gScreenTwoCtx->screenStartY -= nsoSlide;
             } else {
                 arg0->param2 = 0;
                 arg0->state = 0x0000000D;
@@ -11523,7 +11527,7 @@ void func_800AC978(MenuItem* arg0) {
             break;
         case 3:
             if (arg0->param1 != 0) {
-                arg0->param1 -= 0x33;
+                NSO_TADD(arg0->param1, -(0x33)); /* NSO: game time (was arg0->param1 -= 0x33;) */
             }
             break;
     }
@@ -11533,7 +11537,7 @@ void func_800ACA14(MenuItem* arg0) {
     switch (arg0->state) {
         case 0:
             if (arg0->param2 >= 0xB) {
-                arg0->param1 += 3;
+                NSO_TADD(arg0->param1, 3); /* NSO: game time (was arg0->param1 += 3;) */
             }
             if (arg0->param1 >= 0x65) {
                 arg0->state = 0x0000000B;
@@ -11579,7 +11583,7 @@ void func_800ACA14(MenuItem* arg0) {
             break;
     }
     if (arg0->param2 < 0x28) {
-        arg0->param2++;
+        NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
     }
 }
 
@@ -11588,7 +11592,7 @@ void func_800ACC50(MenuItem* arg0) {
 
     switch (arg0->state) {
         case 0:
-            arg0->param1 += 3;
+            NSO_TADD(arg0->param1, 3); /* NSO: game time (was arg0->param1 += 3;) */
             if (arg0->param1 >= 0x65) {
                 arg0->state = 1;
                 arg0->param1 = 0;
@@ -11603,7 +11607,7 @@ void func_800ACC50(MenuItem* arg0) {
             }
             break;
         case 2:
-            arg0->param1 += 0x20;
+            NSO_TADD(arg0->param1, 0x20); /* NSO: game time (was arg0->param1 += 0x20;) */
             if (arg0->param1 >= 0x100) {
                 if (gModeSelection == VERSUS) {
                     arg0->state = (s32) gVersusResultCursorSelection;
@@ -11696,7 +11700,7 @@ void func_800ACF40(MenuItem* arg0) {
                     break;
             }
             if (var_v1 == 0) {
-                arg0->param2++;
+                NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
                 if (arg0->param2 >= 0x1F) {
                     if (find_menu_items_dupe(0x000000B0)->state >= 2) {
                         func_8009A640(arg0->D_8018DEE0_index, 0, temp_a2,
@@ -11736,7 +11740,7 @@ void func_800AD1A4(MenuItem* arg0) {
             }
             break;
         case 2:
-            arg0->param2++;
+            NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
             if (arg0->param2 >= 0x15) {
                 arg0->state = 3;
             }
@@ -11753,9 +11757,9 @@ void func_800AD1A4(MenuItem* arg0) {
             arg0->column = arg0->param1;
             if (arg0->param1 < 0x14A) {
                 if (D_8018D9D8 != 0) {
-                    arg0->param1 += 0x20;
+                    NSO_TADD(arg0->param1, 0x20); /* NSO: game time (was arg0->param1 += 0x20;) */
                 } else {
-                    arg0->param1 += 0x10;
+                    NSO_TADD(arg0->param1, 0x10); /* NSO: game time (was arg0->param1 += 0x10;) */
                 }
             } else {
                 arg0->type = 0;
@@ -11790,9 +11794,10 @@ void func_800AD2E8(MenuItem* arg0) {
                 var_a1 = 0x10;
             }
             if ((arg0->param2 + var_a1) < 0) {
-                arg0->param2 += var_a1;
-                gScreenOneCtx->screenStartX += var_a1;
-                gScreenTwoCtx->screenStartX -= var_a1;
+                const s32 nsoSlide = nso_time_step(&arg0->param2, var_a1); /* NSO: game time, the same step for all three */
+                arg0->param2 += nsoSlide;
+                gScreenOneCtx->screenStartX += nsoSlide;
+                gScreenTwoCtx->screenStartX -= nsoSlide;
             } else {
                 arg0->param2 = 0;
                 arg0->column = 0;
@@ -12000,7 +12005,7 @@ void func_800AD2E8(MenuItem* arg0) {
                 arg0->state = 0x0000000F;
                 return;
             } else {
-                arg0->param1++;
+                NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
                 if (arg0->param1 >= 2) {
                     arg0->state = 0x00000011;
                 }
@@ -12060,7 +12065,7 @@ void func_800AD2E8(MenuItem* arg0) {
                     return;
                 }
             }
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (arg0->param1 >= 2) {
                 arg0->state = 0x0000000A;
                 return;
@@ -12069,9 +12074,10 @@ void func_800AD2E8(MenuItem* arg0) {
         case 30:
             arg0->row = arg0->param2;
             if (arg0->param2 < 0xF0) {
-                arg0->param2 += 0x10;
-                gScreenOneCtx->screenStartY += 0x10;
-                gScreenTwoCtx->screenStartY -= 0x10;
+                const s32 nsoSlide = nso_time_step(&arg0->param2, 0x10); /* NSO: game time, the same step for all three */
+                arg0->param2 += nsoSlide;
+                gScreenOneCtx->screenStartY += nsoSlide;
+                gScreenTwoCtx->screenStartY -= nsoSlide;
                 return;
             }
             switch (arg0->param1) {
@@ -12200,7 +12206,7 @@ void func_800AE218(MenuItem* arg0) {
     switch (arg0->state) {
         case 0:
             if (arg0->param1 < 0x1E) {
-                arg0->param1++;
+                NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             }
             if (gControllerOne->buttonPressed & 0x1000) {
                 arg0->state = 0x0000000F;
@@ -12213,7 +12219,7 @@ void func_800AE218(MenuItem* arg0) {
         default:
             break;
         case 1:
-            arg0->param1 += 3;
+            NSO_TADD(arg0->param1, 3); /* NSO: game time (was arg0->param1 += 3;) */
             if (arg0->param1 >= 0x8D) {
                 arg0->state = 0x0000000F;
             }
@@ -12399,7 +12405,7 @@ void func_800AE218(MenuItem* arg0) {
             if ((arg0->param1 == 1) && (func_800B6A68() != 0)) {
                 arg0->state = 0x00000019;
             } else {
-                arg0->param1++;
+                NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
                 if (arg0->param1 >= 2) {
                     arg0->state = 0x0000001E;
                 }
@@ -12457,7 +12463,7 @@ void func_800AE218(MenuItem* arg0) {
                     return;
                 }
             }
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (arg0->param1 >= 2) {
                 arg0->state = 0x00000010;
             }
@@ -12481,14 +12487,14 @@ void func_800AEC54(MenuItem* arg0) {
             }
             break;
         case 2:
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (arg0->param1 >= 0x3D) {
                 arg0->state = 3;
                 arg0->param1 = 0;
             }
             break;
         case 4:
-            arg0->param1++;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1++;) */
             if (arg0->param1 >= 6) {
                 arg0->type = 0;
                 break;
@@ -12565,7 +12571,7 @@ void func_800AEF74(MenuItem* arg0) {
         case 2:
             break;
         case 1:
-            arg0->param1 += 1;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1 += 1;) */
             if (playerHUD[PLAYER_ONE].raceCompleteBool == 1) {
                 arg0->state = 2;
             }
@@ -12578,7 +12584,7 @@ void func_800AF004(MenuItem* arg0) {
 
     switch (arg0->state) {
         case 0:
-            arg0->param1 += 3;
+            NSO_TADD(arg0->param1, 3); /* NSO: game time (was arg0->param1 += 3;) */
             if (arg0->param1 >= 0x65) {
                 arg0->param1 = 0;
                 arg0->state = 1;
@@ -12591,7 +12597,7 @@ void func_800AF004(MenuItem* arg0) {
         case 2:
         case 3:
         case 4:
-            arg0->param1 += 1;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1 += 1;) */
             if (arg0->param1 >= 9) {
                 arg0->param1 = 0;
                 arg0->state++;
@@ -12599,7 +12605,7 @@ void func_800AF004(MenuItem* arg0) {
             }
             break;
         case 5:
-            arg0->param1 += 1;
+            NSO_TADD(arg0->param1, 1); /* NSO: game time (was arg0->param1 += 1;) */
             if ((arg0->param1 >= 0x65) &&
                 ((gControllerFive->buttonPressed != 0) || (gControllerFive->stickPressed != 0))) {
                 arg0->state = 6;
@@ -12671,7 +12677,7 @@ void func_800AF270(MenuItem* arg0) {
             }
             break;
         case 2:
-            arg0->param2++;
+            NSO_TADD(arg0->param2, 1); /* NSO: game time (was arg0->param2++;) */
             if (arg0->param2 >= 0x1F) {
                 if (D_802874D8.unk1D >= 3) {
                     arg0->state = 4;
@@ -12738,7 +12744,7 @@ void func_800AF4DC(MenuItem* arg0) {
         case 2:
             func_800A9208(arg0, arg0->param2);
             arg0->param1 = (arg0->param2 - arg0->column) / 4;
-            arg0->D_8018DEE0_index += 1;
+            NSO_TADD(arg0->D_8018DEE0_index, 1); /* NSO: game time (was arg0->D_8018DEE0_index += 1;) */
             arg0->paramf = ((arg0->D_8018DEE0_index - 0xA) * 0.0085 * (arg0->D_8018DEE0_index - 0xA)) + 0.4;
             if ((arg0->D_8018DEE0_index >= 9) && ((f64) arg0->paramf > 1)) {
                 arg0->paramf = 1.0f;
@@ -12790,7 +12796,7 @@ void func_800AF740(MenuItem* arg0) {
         case 2:
             func_800A9208(arg0, arg0->param2);
             arg0->param1 = (arg0->column - arg0->param2) / 4;
-            arg0->D_8018DEE0_index += 1;
+            NSO_TADD(arg0->D_8018DEE0_index, 1); /* NSO: game time (was arg0->D_8018DEE0_index += 1;) */
             arg0->paramf = ((arg0->D_8018DEE0_index - 0xA) * 0.0085 * (arg0->D_8018DEE0_index - 0xA)) + 0.4;
             if ((arg0->D_8018DEE0_index >= 9) && ((f64) arg0->paramf > 1)) {
                 arg0->paramf = 1.0f;

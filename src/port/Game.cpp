@@ -983,13 +983,24 @@ static void ApplyPendingReset() {
     gFadeModeSelection = FADE_MODE_LOGO;
 }
 
+#ifdef NSO_BUILD
+extern "C" int NsoLusAudioFramesDue(void) __attribute__((weak));   // embed/spaghettikart/spaghettimod.cpp
+#endif
+
 void push_frame() {
     ApplyPendingReset();
 #ifdef NSO_BUILD
     // @nso The update's sound first, then its logic: the sound thread reads what the logic writes,
     // and running both at once makes a rewound or fast-forwarded stretch play out differently.
-    GameEngine::StartAudioFrame();
-    GameEngine::EndAudioFrame();
+    // @nso The game runs at the FPS setting, the sound at its own 30 frames a second of game time:
+    // the module says how many sound frames are due (0 or 1 above 30 FPS; always 1 at 30).
+    {
+        const int due = NsoLusAudioFramesDue ? NsoLusAudioFramesDue() : 1;
+        for (int i = 0; i < due; i++) {
+            GameEngine::StartAudioFrame();
+            GameEngine::EndAudioFrame();
+        }
+    }
     GameEngine::Instance->StartFrame();
     thread5_iteration();
 #else

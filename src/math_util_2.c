@@ -13,6 +13,72 @@
 #include "defines.h"
 #include "camera.h"
 
+typedef struct {
+    const void* address;
+    s32 target;
+    f32 remainder;
+} StepRemainder;
+
+static StepRemainder sStepRemainders[2048];
+static u32 sNextStepRemainder;
+
+/* NSO timers (port/NsoTime.h): per-variable fractional rest, hashed by address. */
+typedef struct {
+    const void* key;
+    f32 rest;
+} NsoTimeRest;
+static NsoTimeRest sNsoTimeRests[4096];
+
+s32 nso_time_step(const void* key, s32 step) {
+    u32 h;
+    NsoTimeRest* slot;
+    f32 scaled;
+    s32 mag = step < 0 ? -step : step;
+    if (gGameTimeScale >= 1.0f || step == 0) return step;
+    h = (u32) (((uintptr_t) key >> 2) * 2654435761u) & (ARRAY_COUNT(sNsoTimeRests) - 1);
+    for (u32 n = 0; n < ARRAY_COUNT(sNsoTimeRests); n++, h = (h + 1) & (ARRAY_COUNT(sNsoTimeRests) - 1)) {
+        if (sNsoTimeRests[h].key == key || sNsoTimeRests[h].key == NULL) break;
+    }
+    slot = &sNsoTimeRests[h];
+    if (slot->key != key) {   /* new (or, if the table is full, reuse this one) */
+        slot->key = key;
+        slot->rest = 0.0f;
+    }
+    scaled = mag * gGameTimeScale + slot->rest;
+    mag = (s32) scaled;
+    slot->rest = scaled - mag;
+    return step < 0 ? -mag : mag;
+}
+
+static s32 scale_integer_step(const void* address, s32 target, s32 step) {
+    StepRemainder* slot = NULL;
+    s32 magnitude = step < 0 ? -step : step;
+    f32 scaled;
+    for (size_t i = 0; i < ARRAY_COUNT(sStepRemainders); i++) {
+        if (sStepRemainders[i].address == address) {
+            slot = &sStepRemainders[i];
+            break;
+        }
+    }
+    if (gGameTimeScale >= 1.0f) {
+        if (slot != NULL) slot->remainder = 0.0f;
+        return step;
+    }
+    if (slot == NULL) {
+        slot = &sStepRemainders[sNextStepRemainder++ % ARRAY_COUNT(sStepRemainders)];
+        slot->address = address;
+        slot->target = target;
+        slot->remainder = 0.0f;
+    } else if (slot->target != target) {
+        slot->target = target;
+        slot->remainder = 0.0f;
+    }
+    scaled = magnitude * gGameTimeScale + slot->remainder;
+    magnitude = (s32)scaled;
+    slot->remainder = scaled - magnitude;
+    return step < 0 ? -magnitude : magnitude;
+}
+
 #include "port/Engine.h"
 #include "engine/Matrix.h"
 #include "port/interpolation/FrameInterpolation.h"
@@ -248,6 +314,8 @@ UNUSED s32 s16_step_down_towards_alternate(s16* value, s16 target, s16* step) {
 s32 s16_step_towards(s16* value, s16 target, s16 step) {
     s32 targetReached = 0;
 
+    step = (s16)scale_integer_step(value, target, step);
+    if (step == 0) return 0;
     if (*value < target) {
         if (step >= 0) {
             *value += step;
@@ -276,6 +344,8 @@ UNUSED s32 s32_step_towards(s32* value, s32 target, s32 step) {
     s32 temp_v0;
     s32 targetReached;
 
+    step = scale_integer_step(value, target, step);
+    if (step == 0) return 0;
     temp_v0 = *value;
     targetReached = 0;
     if (temp_v0 < target) {
@@ -305,6 +375,8 @@ UNUSED s32 s32_step_towards(s32* value, s32 target, s32 step) {
 
 s32 f32_step_towards(f32* value, f32 target, f32 step) {
     s32 targetReached = 0;
+
+    step *= gGameTimeScale;
 
     if (*value < target) {
         if (step >= 0.0f) {

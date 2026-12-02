@@ -719,7 +719,15 @@ bool adjust_angle(s16* angle, s16 targetAngle, s16 step) {
     return true;
 }
 
+static f32 time_scaled_percent(f32 somePercent) {
+    if (gGameTimeScale >= 1.0f || somePercent <= 0.0f || somePercent >= 1.0f) {
+        return somePercent;
+    }
+    return 1.0f - powf(1.0f - somePercent, gGameTimeScale);
+}
+
 void move_s32_towards(s32* startingValue, s32 targetValue, f32 somePercent) {
+    somePercent = time_scaled_percent(somePercent);
     *startingValue -= ((*startingValue - targetValue) * somePercent);
 }
 
@@ -746,6 +754,7 @@ void move_s32_towards(s32* startingValue, s32 targetValue, f32 somePercent) {
   * in a small range around it. Why they only do this for 0 is anyone's guess though
 **/
 void move_f32_towards(f32* startingValue, f32 targetValue, f32 somePercent) {
+    somePercent = time_scaled_percent(somePercent);
     *startingValue -= ((*startingValue - targetValue) * somePercent);
     if ((*startingValue < 0.001) && (-0.001 < *startingValue)) {
         *startingValue = 0.0f;
@@ -753,10 +762,12 @@ void move_f32_towards(f32* startingValue, f32 targetValue, f32 somePercent) {
 }
 
 void move_s16_towards(s16* startingValue, s16 targetValue, f32 somePercent) {
+    somePercent = time_scaled_percent(somePercent);
     *startingValue -= ((*startingValue - targetValue) * somePercent);
 }
 
 void move_u16_towards(u16* startingValue, s16 targetValue, f32 somePercent) {
+    somePercent = time_scaled_percent(somePercent);
     *startingValue -= ((*startingValue - targetValue) * somePercent);
 }
 

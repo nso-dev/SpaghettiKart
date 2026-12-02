@@ -105,6 +105,9 @@ void thread5_game_loop(void);
 void thread5_iteration(void);
 void thread4_audio(void*);
 extern f32 gDeltaTime;
+/* Fraction of a legacy 60 Hz simulation tick represented by the current tick.
+ * Native builds and embedded 30/60 Hz updates use 1.0. */
+extern f32 gGameTimeScale;
 
 extern struct VblankHandler* gVblankHandler1;
 extern struct VblankHandler* gVblankHandler2;

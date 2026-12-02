@@ -41,6 +41,8 @@
 #include "port/Engine.h"
 #include "engine/Matrix.h"
 #include "engine/TrackBrowser.h"
+#include "port/NsoRumble.h"
+#include "port/NsoTime.h"
 
 // Declarations (not in this file)
 void func_80091B78(void);
@@ -110,6 +112,7 @@ u16 gMatrixObjectCount;
 s32 gTickLogic = 2;
 s32 gTickVisuals = 1;
 s32 gTickGame;
+f32 gGameTimeScale = 1.0f;
 f32 D_80150118;
 
 u16 wasSoftReset;
@@ -329,6 +332,12 @@ void calculate_delta_time(void) {
         deltaTime = 1.0f / 15.0f;
     }
 
+    if (GameEngine_IsEmbedded()) {
+        const u32 targetFps = GameEngine_GetInterpolationFPS();
+        if (targetFps >= 30) {
+            deltaTime = 1.0f / (f32) targetFps;
+        }
+    }
     gDeltaTime = deltaTime;
 }
 
@@ -518,7 +527,7 @@ void display_and_vsync(void) {
         sRenderingFramebuffer = 0;
     }
     if (gTickVisuals) {
-        gGlobalTimer++;
+        NSO_TADD(gGlobalTimer, 1); /* NSO: game time (was gGlobalTimer++): the 30 Hz visual clock (water, flashing, bobbing) */
     }
 }
 
@@ -668,7 +677,7 @@ void process_game_tick(void) {
 
     if (Editor_IsPaused() == false) {
         if (D_8015011E) {
-            gCourseTimer += TRACK_TIMER_ITER;
+            gCourseTimer += TRACK_TIMER_ITER * gGameTimeScale;
         }
         func_802909F0();
         evaluate_collision_for_players_and_actors();
@@ -688,12 +697,39 @@ void process_game_tick(void) {
     func_80059AC8();
     update_course_actors();
     CM_TickActors();
-    if (gTickCounter & 1) { // Only run once per game loop
+    if (GameEngine_IsEmbedded() && GameEngine_GetInterpolationFPS() > 30) {
+        static f32 actor60TickRemainder = 0.0f;
+        static u32 actor60TickRate = 0;
+        const u32 targetFps = GameEngine_GetInterpolationFPS();
+        if (actor60TickRate != targetFps) {
+            actor60TickRate = targetFps;
+            actor60TickRemainder = (1.0f / 30.0f) - (gGameTimeScale / 60.0f);
+        }
+        actor60TickRemainder += gGameTimeScale / 60.0f;
+        if (actor60TickRemainder >= (1.0f / 30.0f)) {
+            actor60TickRemainder -= 1.0f / 30.0f;
+            CM_TickActors60fps();
+        }
+    } else if (gTickCounter & 1) { // Preserve the legacy 30 Hz actor tick cadence.
         CM_TickActors60fps();
     }
     CM_TickTrack();
     if (CM_IsTourEnabled() == false) {
         func_8028FCBC();
+    }
+}
+
+/* NSO rumble: a light, continuous buzz while a human driver rolls over sand (Koopa Troopa Beach,
+ * Royal Raceway's sand), stronger with speed. Each frame renews a short pulse, so it stops by itself. */
+static void nso_rumble_surfaces(void) {
+    for (s32 i = 0; i < 4; i++) {
+        Player* p = &gPlayers[i];
+        if ((p->type & PLAYER_EXISTS) == 0 || (p->type & PLAYER_HUMAN) == 0) continue;
+        if (p->surfaceType != SAND && p->surfaceType != WET_SAND) continue;
+        if (p->speed < 1.0f) continue;
+        f32 level = 0.15f + p->speed * 0.02f;
+        if (level > 0.35f) level = 0.35f;
+        nso_rumble(i, level, 0.08f);
     }
 }
 
@@ -727,9 +763,26 @@ void race_logic_loop(void) {
     }
 
     if (gIsGamePaused == false) {
-        for (size_t i = 0; i < (size_t) gTickLogic; i++) {
+        size_t logicTicks = (size_t) gTickLogic;
+        f32 frameTimeScale = 1.0f;
+        f32 logicTimeScale = 1.0f;
+        if (GameEngine_IsEmbedded()) {
+            const u32 targetFps = GameEngine_GetInterpolationFPS();
+            frameTimeScale = 30.0f / (f32)targetFps;
+            if (targetFps >= 60) {
+                logicTicks = 1;
+                logicTimeScale = 60.0f / (f32)targetFps;
+            } else if (targetFps > 30) {
+                logicTicks = 2;
+                logicTimeScale = 30.0f / (f32)targetFps;
+            }
+        }
+        gGameTimeScale = logicTimeScale;
+        for (size_t i = 0; i < logicTicks; i++) {
             process_game_tick();
         }
+        gGameTimeScale = frameTimeScale;
+        nso_rumble_surfaces();
         if (Editor_IsPaused() == false) {
             func_80022744();
         }
@@ -826,7 +879,8 @@ void race_logic_loop(void) {
  */
 
 void game_state_handler(void) {
-    FrameInterpolation_StartRecord();
+    const bool embedded = GameEngine_IsEmbedded();
+    if (!embedded) FrameInterpolation_StartRecord();
 
 #if DVDL
     if ((gControllerOne->button & L_TRIG) && (gControllerOne->button & R_TRIG) && (gControllerOne->button & Z_TRIG) &&
@@ -864,7 +918,7 @@ void game_state_handler(void) {
             credits_loop();
             break;
     }
-    FrameInterpolation_StopRecord();
+    if (!embedded) FrameInterpolation_StopRecord();
 }
 
 void interrupt_gfx_sptask(void) {
@@ -1158,6 +1212,12 @@ void thread5_game_loop(void) {
 void thread5_iteration(void) {
     func_800CB2C4();
     calculate_delta_time();
+    if (GameEngine_IsEmbedded()) {
+        const u32 targetFps = GameEngine_GetInterpolationFPS();
+        if (targetFps >= 30) gGameTimeScale = 30.0f / (f32)targetFps;
+    } else {
+        gGameTimeScale = 1.0f;
+    }
 #ifdef TARGET_N64
     while (true) {
         func_800CB2C4();

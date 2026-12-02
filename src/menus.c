@@ -23,6 +23,7 @@
 #include <sounds.h>
 #include "spawn_players.h"
 #include "port/Game.h"
+#include "port/NsoTime.h"
 
 /** BSS **/
 s32 gIntroModelZEye;
@@ -1424,8 +1425,8 @@ void main_menu_act(struct Controller* controller, u16 controllerIdx) {
             case MAIN_MENU_MODE_SUB_SELECT:
             case MAIN_MENU_MODE_SUB_SELECT_GO_BACK: {
                 if (controllerIdx == PLAYER_ONE) {
-                    gMenuTimingCounter++;
-                    if ((gMenuTimingCounter == 100 || gMenuTimingCounter % 300 == 0)) {
+                    /* NSO: game time (was gMenuTimingCounter++; then the test) */
+                    if (NSO_TICK(gMenuTimingCounter) && (gMenuTimingCounter == 100 || gMenuTimingCounter % 300 == 0)) {
                         // L800B2FAC
                         if (gGameModePlayerSelection[gPlayerCount - 1][gGameModeMenuColumn[gPlayerCount - 1]] == 0 ||
                             gGameModePlayerSelection[gPlayerCount - 1][gGameModeMenuColumn[gPlayerCount - 1]] == 2) {
@@ -1488,7 +1489,8 @@ void main_menu_act(struct Controller* controller, u16 controllerIdx) {
             }
             case MAIN_MENU_OK_SELECT:
             case MAIN_MENU_OK_SELECT_GO_BACK: {
-                if ((controllerIdx == PLAYER_ONE) && (++gMenuTimingCounter == 60 || gMenuTimingCounter % 300 == 0)) {
+                if ((controllerIdx == PLAYER_ONE) && NSO_TICK(gMenuTimingCounter) && /* NSO: game time (was ++gMenuTimingCounter) */
+                    (gMenuTimingCounter == 60 || gMenuTimingCounter % 300 == 0)) {
                     play_sound2(SOUND_MENU_OK);
                 }
                 // L800B330C
@@ -1715,8 +1717,8 @@ void player_select_menu_act(struct Controller* controller, u16 controllerIdx) {
             case 2:
             case 3:
                 if (controllerIdx == 0) {
-                    gMenuTimingCounter++;
-                    if ((gMenuTimingCounter == 60) || ((gMenuTimingCounter % 300) == 0)) {
+                    /* NSO: game time (was gMenuTimingCounter++; then the test) */
+                    if (NSO_TICK(gMenuTimingCounter) && ((gMenuTimingCounter == 60) || ((gMenuTimingCounter % 300) == 0))) {
                         // L800B3A94
                         play_sound2(0x4900900F);
                     }
@@ -1835,7 +1837,8 @@ void course_select_menu_act(struct Controller* controller, u16 controllerIdx) {
                 break;
             case SUB_MENU_MAP_SELECT_OK:
                 if ((controllerIdx == PLAYER_ONE) &&
-                    ((++gMenuTimingCounter == 0x3C) || ((gMenuTimingCounter % 300) == 0))) {
+                    NSO_TICK(gMenuTimingCounter) && /* NSO: game time (was ++gMenuTimingCounter) */
+                    ((gMenuTimingCounter == 0x3C) || ((gMenuTimingCounter % 300) == 0))) {
                     play_sound2(SOUND_MENU_OK);
                 }
 

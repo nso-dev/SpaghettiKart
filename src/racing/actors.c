@@ -2509,11 +2509,22 @@ void render_course_actors(ScreenContext* screen) {
 void update_course_actors(void) {
     struct Actor* actor;
     size_t i;
+    const f32 timeScale = gGameTimeScale;
     for (i = 0; i < CM_GetActorSize(); i++) {
+        f32 oldPos[3], oldVelocity[3];
+        s16 oldRot[3];
+        s32 axis;
 
         actor = CM_GetActor(i);
         if (actor->flags == 0) {
             continue;
+        }
+        if (timeScale < 1.0f) {
+            for (axis = 0; axis < 3; axis++) {
+                oldPos[axis] = actor->pos[axis];
+                oldVelocity[axis] = actor->velocity[axis];
+                oldRot[axis] = actor->rot[axis];
+            }
         }
 
         switch (actor->type) {
@@ -2595,6 +2606,13 @@ void update_course_actors(void) {
             case ACTOR_YOSHI_EGG:
                 update_actor_yoshi_egg((struct YoshiValleyEgg*) actor);
                 break;
+        }
+        if (timeScale < 1.0f) {
+            for (axis = 0; axis < 3; axis++) {
+                actor->pos[axis] = oldPos[axis] + (actor->pos[axis] - oldPos[axis]) * timeScale;
+                actor->velocity[axis] = oldVelocity[axis] + (actor->velocity[axis] - oldVelocity[axis]) * timeScale;
+                actor->rot[axis] = oldRot[axis] + (s16)((s16)(actor->rot[axis] - oldRot[axis]) * timeScale);
+            }
         }
     }
     evaluate_collision_for_destructible_actors();

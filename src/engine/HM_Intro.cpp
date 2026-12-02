@@ -1,3 +1,4 @@
+#include "port/NsoTime.h"
 #include <libultra/gbi.h>
 #include <libultra/gu.h>
 #include "HM_Intro.h"
@@ -68,7 +69,7 @@ void HarbourMastersIntro::HM_InitIntro() {
 }
 
 void HarbourMastersIntro::HM_TickIntro() {
-    _water += 1;
+    NSO_TADD(_water, 1); /* NSO: game time (was _water += 1) */
     if (_water > 255) {
         _water = 0;
     }
@@ -77,9 +78,9 @@ void HarbourMastersIntro::HM_TickIntro() {
     HarbourMastersIntro::Bob(_shipPos, _shipRot, 1.2f, 0.06f, 1.6f, -0.04f, 1.1f, -0.04f);
     HarbourMastersIntro::Bob(_ship2Pos, _ship2Rot, 1.2f, 0.06f, 1.6f, -0.04f, 1.1f, -0.04f);
 
-    _pos.x += 9;
+    NSO_TADDF(_pos.x, 9); /* NSO: game time (was _pos.x += 9) */
     if (lusPos.y < -60) {
-        lusPos.y += 3;
+        NSO_TADDF(lusPos.y, 3); /* NSO: game time (was lusPos.y += 3) */
     }
     //_camera.Pos.x -= 1;
 

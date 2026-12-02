@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include "port/audio/HMAS.h"
 
 static const char game_asset_file[] = "mk64.o2r";
@@ -102,6 +103,8 @@ extern "C" {
 void GameEngine_ProcessGfxCommands(Gfx* commands);
 uint32_t GameEngine_GetSampleRate();
 uint32_t GameEngine_GetSamplesPerFrame();
+uint32_t GameEngine_GetInterpolationFPS();
+bool GameEngine_IsEmbedded();
 float GameEngine_GetAspectRatio();
 struct CtlEntry* GameEngine_LoadBank(uint8_t bankId);
 uint8_t GameEngine_IsBankLoaded(uint8_t bankId);

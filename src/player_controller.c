@@ -23,6 +23,7 @@
 #include "port/Game.h"
 #include "src/enhancements/moon_jump.h"
 #include "engine/Matrix.h"
+#include "port/NsoRumble.h"
 
 extern s32 D_8018D168;
 
@@ -871,6 +872,7 @@ void func_8002A79C(Player* player, s8 arg1) {
         player->effects |= 0x100;
         player->unk_23A = 0;
         player->driftState = 0;
+        nso_rumble(arg1, 0.5f, 0.2f); /* NSO rumble: drift mini-turbo */
         player->unk_228 = 0;
         if (D_8015F890 != 1) {
             if ((player->type & PLAYER_HUMAN) && !(player->type & PLAYER_INVISIBLE_OR_BOMB)) {
@@ -962,7 +964,7 @@ void kart_hop(Player* player) {
   * kartHopAcceleration is restricted to values in [-9.0f, 9.0f]
 **/
 void func_8002AAC0(Player* player) {
-    player->kartHopAcceleration -= player->kartHopJerk;
+    player->kartHopAcceleration -= player->kartHopJerk * gGameTimeScale;
     if (player->kartHopAcceleration >= 9.0f) {
         player->kartHopAcceleration = 9.0f;
     }
@@ -971,7 +973,7 @@ void func_8002AAC0(Player* player) {
         player->kartHopAcceleration = -9.0f;
     }
 
-    player->kartHopVelocity += player->kartHopAcceleration;
+    player->kartHopVelocity += player->kartHopAcceleration * gGameTimeScale;
     if (player->kartHopVelocity >= 15.0f) {
         player->kartHopVelocity = 15.0f;
     }
@@ -1121,7 +1123,27 @@ void func_8002B218(Player* player) {
     }
 }
 
+/* NSO rumble: one pulse per event a human driver's triggers start (each bit is cleared once handled);
+ * the strongest event of this tick wins. Our own mapping, not from any rumble patch. */
+static void nso_rumble_triggers(Player* player, s8 playerId) {
+    const u32 t = player->triggers;
+    f32 level = 0.0f, seconds = 0.0f;
+    if ((player->type & PLAYER_HUMAN) == 0 || t == 0) return;
+#define NSO_PULSE(mask, l, s) if ((t & (mask)) && (l) > level) { level = (l); seconds = (s); }
+    NSO_PULSE(HIGH_TUMBLE_TRIGGER | VERTICAL_TUMBLE_TRIGGER, 1.0f, 0.55f)   /* red/blue shell, bomb, fake item, car */
+    NSO_PULSE(THWOMP_SQUISH_TRIGGER | LIGHTNING_STRIKE_TRIGGER, 1.0f, 0.45f)
+    NSO_PULSE(LOW_TUMBLE_TRIGGER | HIT_BY_STAR_TRIGGER | HIT_PADDLE_BOAT_TRIGGER, 0.9f, 0.4f)
+    NSO_PULSE(RACING_SPINOUT_TRIGGERS | START_SPINOUT_TRIGGER, 0.7f, 0.35f)   /* banana, crab, spin out */
+    NSO_PULSE(START_BOOST_TRIGGER, 0.9f, 0.3f)
+    NSO_PULSE(SHROOM_TRIGGER, 0.6f, 0.25f)
+    NSO_PULSE(RAMP_BOOST_TRIGGERS, 0.5f, 0.2f)
+    NSO_PULSE(STAR_TRIGGER, 0.5f, 0.4f)
+#undef NSO_PULSE
+    if (level > 0.0f) nso_rumble(playerId, level, seconds);
+}
+
 void apply_triggers(Player* player, s8 playerId, UNUSED s8 screenId) {
+    nso_rumble_triggers(player, playerId);
     if ((player->triggers & HIGH_TUMBLE_TRIGGER) == HIGH_TUMBLE_TRIGGER) {
         trigger_high_tumble(player, playerId);
     }
@@ -1933,34 +1955,29 @@ void func_8002D268(Player* player, UNUSED Camera* camera, s8 screenId, s8 player
     newVelocity[2] = player->velocity[2];
     if (((player->unk_10C < 3) && (((s32) player->unk_256) < 3)) ||
         ((player->effects & BOOST_EFFECT) == BOOST_EFFECT)) {
+        f64 denominator;
+        const f64 friction = 0.12 * (f64)player->kartFriction;
 
         if (((player->unk_07C >> 16) >= 0x28) || ((player->unk_07C >> 16) < (-0x27))) {
-
-            newVelocity[0] += (((((f64) ((sp184[0] + gravityX) + sp160[0])) - (newVelocity[0] * (0.12 * ((f64) player->kartFriction)))) /
-                        6000.0) /
-                        (((((f64) player->unk_20C) * 0.6) + 1.0) + sp7C));
-            newVelocity[2] += (((((f64) ((sp184[2] + gravityZ) + sp160[2])) - (newVelocity[2] * (0.12 * ((f64) player->kartFriction)))) /
-                        6000.0) /
-                        (((((f64) player->unk_20C) * 0.6) + 1.0) + sp7C));
+            denominator = ((((f64)player->unk_20C * 0.6) + 1.0) + sp7C);
         } else {
-            newVelocity[0] += (((((f64) ((sp184[0] + gravityX) + sp160[0])) - (newVelocity[0] * (0.12 * ((f64) player->kartFriction)))) /
-                        6000.0) /
-                        (sp7C + 1));
-            newVelocity[2] += (((((f64) ((sp184[2] + gravityZ) + sp160[2])) - (newVelocity[2] * (0.12 * ((f64) player->kartFriction)))) /
-                        6000.0) /
-                        (sp7C + 1));
+            denominator = sp7C + 1;
         }
+
+        newVelocity[0] += (((((f64)((sp184[0] + gravityX) + sp160[0])) - (newVelocity[0] * friction)) /
+                             6000.0) / denominator) * gGameTimeScale;
+        newVelocity[2] += (((((f64)((sp184[2] + gravityZ) + sp160[2])) - (newVelocity[2] * friction)) /
+                             6000.0) / denominator) * gGameTimeScale;
     } else {
-        newVelocity[0] +=
-            (((((f64) ((sp184[0] + gravityX) + sp160[0])) - (newVelocity[0] * (0.12 * ((f64) player->kartFriction)))) / 6000.0) /
-            30.0);
-        newVelocity[2] +=
-            (((((f64) ((sp184[2] + gravityZ) + sp160[2])) - (newVelocity[2] * (0.12 * ((f64) player->kartFriction)))) / 6000.0) /
-            30.0);
+        const f64 friction = 0.12 * (f64)player->kartFriction;
+        newVelocity[0] += (((((f64)((sp184[0] + gravityX) + sp160[0])) - (newVelocity[0] * friction)) / 6000.0) /
+                            30.0) * gGameTimeScale;
+        newVelocity[2] += (((((f64)((sp184[2] + gravityZ) + sp160[2])) - (newVelocity[2] * friction)) / 6000.0) /
+                            30.0) * gGameTimeScale;
     }
-    newVelocity[1] +=
-        (((((f64) ((sp184[1] + gravityY) + sp160[1])) - (newVelocity[1] * (0.12 * ((f64) player->kartFriction)))) / 6000.0) /
-        ((f64) player->unk_DAC));
+    newVelocity[1] += (((((f64)((sp184[1] + gravityY) + sp160[1])) -
+                         (newVelocity[1] * (0.12 * (f64)player->kartFriction))) / 6000.0) /
+                       ((f64)player->unk_DAC)) * gGameTimeScale;
     if (((((player->lakituProps & HELD_BY_LAKITU) == HELD_BY_LAKITU) || ((player->lakituProps & LAKITU_SCENE) == LAKITU_SCENE)) ||
         ((player->effects & HIT_EFFECT) == HIT_EFFECT)) ||
         (player->lakituProps & LAKITU_RETRIEVAL)) {
@@ -1979,16 +1996,16 @@ void func_8002D268(Player* player, UNUSED Camera* camera, s8 screenId, s8 player
     player->oldPos[0] = player->pos[0];
     player->oldPos[2] = player->pos[2];
     player->oldPos[1] = player->pos[1];
-    nextX = posX + player->velocity[0] + D_8018CE10[playerId].unk_04[0];
-    nextY = posY + player->velocity[1];
-    nextZ = posZ + player->velocity[2] + D_8018CE10[playerId].unk_04[2];
+    nextX = posX + (player->velocity[0] + D_8018CE10[playerId].unk_04[0]) * gGameTimeScale;
+    nextY = posY + player->velocity[1] * gGameTimeScale;
+    nextZ = posZ + (player->velocity[2] + D_8018CE10[playerId].unk_04[2]) * gGameTimeScale;
 
     if (((((player->lakituProps & HELD_BY_LAKITU) != HELD_BY_LAKITU) && ((player->lakituProps & LAKITU_SCENE) != LAKITU_SCENE)) &&
         ((player->effects & HIT_EFFECT) != HIT_EFFECT)) &&
         (!(player->lakituProps & LAKITU_RETRIEVAL))) {
         func_8002AAC0(player);
-        nextY += player->kartHopVelocity;
-        nextY -= 0.02;
+        nextY += player->kartHopVelocity * gGameTimeScale;
+        nextY -= 0.02 * gGameTimeScale;
     }
     actor_terrain_collision(&player->collision, player->boundingBoxSize, nextX, nextY, nextZ, player->oldPos[0],
                             player->oldPos[1], player->oldPos[2]);
