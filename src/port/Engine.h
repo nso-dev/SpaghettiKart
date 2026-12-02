@@ -105,6 +105,7 @@ uint32_t GameEngine_GetSampleRate();
 uint32_t GameEngine_GetSamplesPerFrame();
 uint32_t GameEngine_GetInterpolationFPS();
 bool GameEngine_IsEmbedded();
+float GameEngine_GetFrameDt();
 float GameEngine_GetAspectRatio();
 struct CtlEntry* GameEngine_LoadBank(uint8_t bankId);
 uint8_t GameEngine_IsBankLoaded(uint8_t bankId);

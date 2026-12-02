@@ -333,10 +333,7 @@ void calculate_delta_time(void) {
     }
 
     if (GameEngine_IsEmbedded()) {
-        const u32 targetFps = GameEngine_GetInterpolationFPS();
-        if (targetFps >= 30) {
-            deltaTime = 1.0f / (f32) targetFps;
-        }
+        deltaTime = GameEngine_GetFrameDt();   /* NSO: the frame's real time (nsomod_frame_dt) */
     }
     gDeltaTime = deltaTime;
 }
@@ -767,14 +764,20 @@ void race_logic_loop(void) {
         f32 frameTimeScale = 1.0f;
         f32 logicTimeScale = 1.0f;
         if (GameEngine_IsEmbedded()) {
+            /* NSO: the FPS setting picks the tick structure (stable); the frame's real time
+             * (nsomod_frame_dt) scales it, so jitter changes the step, never the tick count. At the
+             * game's own 30 the original fixed step is kept (Time Trials ghosts and records). */
             const u32 targetFps = GameEngine_GetInterpolationFPS();
-            frameTimeScale = 30.0f / (f32)targetFps;
-            if (targetFps >= 60) {
-                logicTicks = 1;
-                logicTimeScale = 60.0f / (f32)targetFps;
-            } else if (targetFps > 30) {
-                logicTicks = 2;
-                logicTimeScale = 30.0f / (f32)targetFps;
+            const f32 dt = GameEngine_GetFrameDt();
+            if (targetFps > 30) {
+                frameTimeScale = dt * 30.0f;
+                if (targetFps >= 60) {
+                    logicTicks = 1;
+                    logicTimeScale = dt * 60.0f;
+                } else {
+                    logicTicks = 2;
+                    logicTimeScale = dt * 30.0f;
+                }
             }
         }
         gGameTimeScale = logicTimeScale;
@@ -1212,9 +1215,8 @@ void thread5_game_loop(void) {
 void thread5_iteration(void) {
     func_800CB2C4();
     calculate_delta_time();
-    if (GameEngine_IsEmbedded()) {
-        const u32 targetFps = GameEngine_GetInterpolationFPS();
-        if (targetFps >= 30) gGameTimeScale = 30.0f / (f32)targetFps;
+    if (GameEngine_IsEmbedded()) {   /* NSO: frame time (nsomod_frame_dt); the fixed step at 30 */
+        gGameTimeScale = GameEngine_GetInterpolationFPS() > 30 ? GameEngine_GetFrameDt() * 30.0f : 1.0f;
     } else {
         gGameTimeScale = 1.0f;
     }

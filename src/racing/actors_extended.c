@@ -16,6 +16,8 @@
 #include "effects.h"
 #include "sounds.h"
 #include "port/Game.h"
+#include "port/NsoRumble.h"
+#include "player_controller.h"
 
 void copy_collision(struct Collision* src, struct Collision* dest) {
     dest->unk30 = src->unk30;
@@ -949,6 +951,8 @@ void player_use_item(Player* player) {
             break;
         case ITEM_SUPER_MUSHROOM:
             player->triggers |= SHROOM_TRIGGER;
+            /* NSO rumble: each Golden Mushroom tap, a short sharp burst (apply_triggers adds the boost) */
+            if (player->type & PLAYER_HUMAN) nso_rumble(get_player_index_for_player(player), 0.8f, 0.1f);
             break;
         case ITEM_BOO:
             player->triggers |= BOO_TRIGGER;

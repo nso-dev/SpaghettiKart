@@ -332,6 +332,18 @@ extern "C" bool GameEngine_IsEmbedded() {
     return EmbeddedTargetFPS() != 0;
 }
 
+/* NSO: the real time the current frame covers (nsomod_frame_dt), in seconds; without it, one frame
+ * of the FPS setting. The game advances by it (main.c gGameTimeScale). */
+extern "C" double NsoLusFrameDt(void) __attribute__((weak));
+extern "C" float GameEngine_GetFrameDt() {
+    if (NsoLusFrameDt != nullptr) {
+        const double dt = NsoLusFrameDt();
+        if (dt > 0.0) return (float) std::min(dt, 0.1);
+    }
+    const uint32_t fps = EmbeddedTargetFPS();
+    return fps ? 1.0f / (float) fps : 1.0f / 30.0f;
+}
+
 extern "C" uint32_t GameEngine_GetInterpolationFrameCount() {
     return GameEngine::GetInterpolationFrameCount();
 }

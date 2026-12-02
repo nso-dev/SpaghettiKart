@@ -872,7 +872,7 @@ void func_8002A79C(Player* player, s8 arg1) {
         player->effects |= 0x100;
         player->unk_23A = 0;
         player->driftState = 0;
-        nso_rumble(arg1, 0.5f, 0.2f); /* NSO rumble: drift mini-turbo */
+        if (player->type & PLAYER_HUMAN) nso_rumble(arg1, 0.5f, 0.2f); /* NSO rumble: drift mini-turbo */
         player->unk_228 = 0;
         if (D_8015F890 != 1) {
             if ((player->type & PLAYER_HUMAN) && !(player->type & PLAYER_INVISIBLE_OR_BOMB)) {
@@ -1133,7 +1133,8 @@ static void nso_rumble_triggers(Player* player, s8 playerId) {
     NSO_PULSE(HIGH_TUMBLE_TRIGGER | VERTICAL_TUMBLE_TRIGGER, 1.0f, 0.55f)   /* red/blue shell, bomb, fake item, car */
     NSO_PULSE(THWOMP_SQUISH_TRIGGER | LIGHTNING_STRIKE_TRIGGER, 1.0f, 0.45f)
     NSO_PULSE(LOW_TUMBLE_TRIGGER | HIT_BY_STAR_TRIGGER | HIT_PADDLE_BOAT_TRIGGER, 0.9f, 0.4f)
-    NSO_PULSE(RACING_SPINOUT_TRIGGERS | START_SPINOUT_TRIGGER, 0.7f, 0.35f)   /* banana, crab, spin out */
+    NSO_PULSE(RACING_SPINOUT_TRIGGERS, 0.7f, 0.35f)   /* banana, crab, spin out */
+    NSO_PULSE(START_SPINOUT_TRIGGER, 0.45f, 0.6f)    /* burnout at the start: a longer, weaker shudder */
     NSO_PULSE(START_BOOST_TRIGGER, 0.9f, 0.3f)
     NSO_PULSE(SHROOM_TRIGGER, 0.6f, 0.25f)
     NSO_PULSE(RAMP_BOOST_TRIGGERS, 0.5f, 0.2f)
@@ -1482,8 +1483,10 @@ void func_8002BF4C(Player* player, s8 arg1) {
                 ((var_a2 = func_8001FD78(player, playerBorrow->pos[0], playerBorrow->pos[1], playerBorrow->pos[2]),
                   var_a2 == 1))) {
                 player->unk_0E2 += 1;
+                if (player->type & PLAYER_HUMAN) nso_rumble(arg1, 0.15f, 0.06f); /* NSO rumble: drafting */
                 if (player->unk_0E2 >= 0x3D) {
                     player->effects |= 0x200000;
+                    if (player->type & PLAYER_HUMAN) nso_rumble(arg1, 0.7f, 0.25f); /* NSO rumble: slipstream boost */
                     if ((player->type & PLAYER_INVISIBLE_OR_BOMB) != PLAYER_INVISIBLE_OR_BOMB) {
                         uselessAssignment = player->type & PLAYER_INVISIBLE_OR_BOMB;
                         func_800C90F4(arg1, (player->characterId * 0x10) + 0x29008001);

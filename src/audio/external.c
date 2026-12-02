@@ -8,6 +8,7 @@
 #include <sounds.h>
 #include "audio/external.h"
 #include "audio/load.h"
+#include "port/NsoRumble.h"
 #include "audio/data.h"
 #include "audio/port_eu.h"
 #include "code_800029B0.h"
@@ -2926,6 +2927,10 @@ void play_sound2(s32 soundBits) {
 
     if ((soundBits == SOUND_ACTION_REV_ENGINE_2) && (IsDkJungle())) {
         soundBits = SOUND_ARG_LOAD(0x49, 0x00, 0x80, 0x28);
+    }
+    if (soundBits == SOUND_MENU_CURSOR_MOVE || soundBits == SOUND_MENU_SELECT ||
+        soundBits == SOUND_MENU_OK_CLICKED || soundBits == SOUND_MENU_OK) {
+        nso_rumble(0, 0.2f, 0.04f); /* NSO rumble: menu click, player 1 only (as ReCollect64) */
     }
     play_sound(soundBits, &D_800EA1C8, 4, &D_800EA1D4, &D_800EA1D4, (s8*) &D_800EA1DC);
 }
