@@ -138,6 +138,10 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE YAML_CPP_STATIC_DEFINE)
 option(NSO_BUILD "Build for the NSO launcher" OFF)
 if(NSO_BUILD)
   target_compile_definitions(${PROJECT_NAME} PRIVATE NSO_BUILD)
+  # NSO's embed/spaghettikart re-links these objects into its two libraries; the renderer calls
+  # NSO's own raylib/rlgl (shared, resolved when NSO loads the module), so this executable, never
+  # run, links with those calls left open.
+  target_link_options(${PROJECT_NAME} PRIVATE -Wl,--unresolved-symbols=ignore-all)
 endif()
 
 if(SPAGHETTIKART_IOS)

@@ -521,6 +521,55 @@ void GameEngine::ProcessGfxCommands(Gfx* pool) {
 }
 
 // Audio
+// One sound frame: the game's synthesis, mixed and handed to the player (NSO: to the module).
+static void AudioFrame() {
+    int samples_left = AudioPlayerBuffered();
+    /* NSO: sound frames stay at 30 a second of game time at any FPS (push_frame, NsoLusAudioFramesDue),
+     * so the usual sizes apply; the snapshot's per-FPS sample count (music sped up with the FPS) is off. */
+    u32 num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
+#if 0
+    u32 num_audio_samples_unused;
+    const uint32_t embeddedFps = EmbeddedTargetFPS();
+    if (embeddedFps != 0) {
+        /* The embedded bridge captures 26.8 kHz. Generate the exact average
+         * sample count for this update rate, carrying fractional samples
+         * between updates so 90 Hz does not accumulate drift. */
+        static uint32_t previousFps = 0;
+        static double sampleRemainder = 0.0;
+        if (previousFps != embeddedFps) {
+            previousFps = embeddedFps;
+            sampleRemainder = 0.0;
+        }
+        const double exactSamples = 26800.0 / (2.0 * embeddedFps) + sampleRemainder;
+        num_audio_samples = (u32)exactSamples;
+        sampleRemainder = exactSamples - num_audio_samples;
+        if (num_audio_samples < 1) num_audio_samples = 1;
+        if (num_audio_samples > SAMPLES_HIGH) num_audio_samples = SAMPLES_HIGH;
+    } else {
+        num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
+    }
+
+#endif
+
+    s16 nas_buffer[SAMPLES_PER_FRAME] = { 0 };
+    f32 hmas_buffer[SAMPLES_PER_FRAME] = { 0 };
+    s16 mix_buffer[SAMPLES_PER_FRAME] = { 0 };
+
+    for (size_t i = 0; i < NUM_AUDIO_CHANNELS; i++) {
+        create_next_audio_buffer(nas_buffer + i * (num_audio_samples * 2), num_audio_samples);
+    }
+
+    GameEngine::Instance->gHMAS->CreateBuffer((u8*)hmas_buffer, 4 * num_audio_samples * sizeof(float));
+
+    float master_vol = CVarGetFloat("gGameMasterVolume", 1.0f);
+
+    for (size_t i = 0; i < SAMPLES_PER_FRAME; i++) {
+        mix_buffer[i] = nas_buffer[i] + ((int16_t)(hmas_buffer[i] * 32767.0f) * master_vol);
+    }
+
+    AudioPlayerPlayFrame((u8*) mix_buffer, 2 * num_audio_samples * 4);
+}
+
 void GameEngine::HandleAudioThread() {
     while (audio.running) {
         {
@@ -535,51 +584,7 @@ void GameEngine::HandleAudioThread() {
         }
         std::unique_lock<std::mutex> Lock(audio.mutex);
 
-        int samples_left = AudioPlayerBuffered();
-        /* NSO: sound frames stay at 30 a second of game time at any FPS (push_frame, NsoLusAudioFramesDue),
-         * so the usual sizes apply; the snapshot's per-FPS sample count (music sped up with the FPS) is off. */
-        u32 num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
-#if 0
-        u32 num_audio_samples_unused;
-        const uint32_t embeddedFps = EmbeddedTargetFPS();
-        if (embeddedFps != 0) {
-            /* The embedded bridge captures 26.8 kHz. Generate the exact average
-             * sample count for this update rate, carrying fractional samples
-             * between updates so 90 Hz does not accumulate drift. */
-            static uint32_t previousFps = 0;
-            static double sampleRemainder = 0.0;
-            if (previousFps != embeddedFps) {
-                previousFps = embeddedFps;
-                sampleRemainder = 0.0;
-            }
-            const double exactSamples = 26800.0 / (2.0 * embeddedFps) + sampleRemainder;
-            num_audio_samples = (u32)exactSamples;
-            sampleRemainder = exactSamples - num_audio_samples;
-            if (num_audio_samples < 1) num_audio_samples = 1;
-            if (num_audio_samples > SAMPLES_HIGH) num_audio_samples = SAMPLES_HIGH;
-        } else {
-            num_audio_samples = samples_left < AudioPlayerGetDesiredBuffered() ? SAMPLES_HIGH : SAMPLES_LOW;
-        }
-
-#endif
-
-        s16 nas_buffer[SAMPLES_PER_FRAME] = { 0 };
-        f32 hmas_buffer[SAMPLES_PER_FRAME] = { 0 };
-        s16 mix_buffer[SAMPLES_PER_FRAME] = { 0 };
-
-        for (size_t i = 0; i < NUM_AUDIO_CHANNELS; i++) {
-            create_next_audio_buffer(nas_buffer + i * (num_audio_samples * 2), num_audio_samples);
-        }
-
-        GameEngine::Instance->gHMAS->CreateBuffer((u8*)hmas_buffer, 4 * num_audio_samples * sizeof(float));
-
-        float master_vol = CVarGetFloat("gGameMasterVolume", 1.0f);
-
-        for (size_t i = 0; i < SAMPLES_PER_FRAME; i++) {
-            mix_buffer[i] = nas_buffer[i] + ((int16_t)(hmas_buffer[i] * 32767.0f) * master_vol);
-        }
-
-        AudioPlayerPlayFrame((u8*) mix_buffer, 2 * num_audio_samples * 4);
+        AudioFrame();
 
         audio.processing = false;
         audio.cv_from_thread.notify_one();
@@ -587,6 +592,12 @@ void GameEngine::HandleAudioThread() {
 }
 
 void GameEngine::StartAudioFrame() {
+#ifdef NSO_CORE_GL
+    /* NSO: no audio thread; the sound frame is made here, on NSO's frame() call, and the module
+     * hands the samples to NSO's audio_pull */
+    AudioFrame();
+    return;
+#endif
     {
         std::unique_lock<std::mutex> Lock(audio.mutex);
         audio.processing = true;
@@ -596,6 +607,9 @@ void GameEngine::StartAudioFrame() {
 }
 
 void GameEngine::EndAudioFrame() {
+#ifdef NSO_CORE_GL
+    return;   /* made in StartAudioFrame */
+#endif
     {
         std::unique_lock<std::mutex> Lock(audio.mutex);
         while (audio.processing) {
@@ -631,14 +645,20 @@ void GameEngine::AudioInit() {
         SPDLOG_INFO("Loaded sequence: {}", sequence);
     }
 
+#ifndef NSO_CORE_GL   /* NSO: sound frames are made inline (StartAudioFrame) */
     if (!audio.running) {
         audio.running = true;
         audio.thread = std::thread(HandleAudioThread);
         SPDLOG_INFO("Audio thread started");
     }
+#endif
 }
 
 void GameEngine::AudioExit() {
+    if (!audio.thread.joinable()) {   /* NSO: there is none */
+        audio.running = false;
+        return;
+    }
     {
         std::unique_lock lock(audio.mutex);
         audio.running = false;
