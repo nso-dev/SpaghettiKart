@@ -1,6 +1,9 @@
 #include "HMAS.h"
 
 #define MINIAUDIO_IMPLEMENTATION
+#if defined(NSO_RLGL)   /* NSO: the module mixes offline (engine.noDevice) and NSO audio_pull plays; no miniaudio playback or recording device */
+#define MA_NO_DEVICE_IO
+#endif
 #include "audio/miniaudio.h"
 #include <spdlog/spdlog.h>
 #include "port/Engine.h"
