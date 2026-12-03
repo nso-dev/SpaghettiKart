@@ -10,7 +10,9 @@
 
 #include <fstream>
 
+#if !defined(NSO_RLGL)
 #include "Companion.h"
+#endif
 #include "ship/Context.h"
 #include "spdlog/spdlog.h"
 #include <port/Engine.h>
@@ -31,6 +33,9 @@ std::unordered_map<std::string, std::string> mGameList = {
 };
 
 bool GameExtractor::SelectGameFromUI() {
+#if defined(NSO_RLGL)   /* NSO: the module does not extract the ROM (ModManager exits if mk64.o2r is missing) */
+    return false;
+#else
     std::vector<std::string> roms;
     GetRoms(roms);
 
@@ -116,6 +121,7 @@ bool GameExtractor::SelectGameFromUI() {
     this->mGameData = std::move(romData);
 
     return true;
+#endif
 }
 
 void GameExtractor::GetRoms(std::vector<std::string>& roms) {
@@ -174,6 +180,9 @@ void GameExtractor::GetRoms(std::vector<std::string>& roms) {
 }
 
 std::optional<std::string> GameExtractor::ValidateChecksum() const {
+#if defined(NSO_RLGL)   /* NSO: no Torch Cartridge in the module */
+    return std::nullopt;
+#else
     const auto rom = new N64::Cartridge(this->mGameData);
     rom->Initialize();
     auto hash = rom->GetHash();
@@ -183,9 +192,13 @@ std::optional<std::string> GameExtractor::ValidateChecksum() const {
     }
 
     return mGameList[hash];
+#endif
 }
 
 bool GameExtractor::GenerateOTR() const {
+#if defined(NSO_RLGL)   /* NSO: no Torch Companion in the module */
+    return false;
+#else
     const std::string assets_path = Ship::Context::GetAppBundlePath();
     const std::string game_path = Ship::Context::GetAppDirectoryPath();
 
@@ -199,4 +212,5 @@ bool GameExtractor::GenerateOTR() const {
     }
 
     return true;
+#endif
 }

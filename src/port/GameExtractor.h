@@ -1,6 +1,13 @@
 #pragma once
 
+#if !defined(NSO_RLGL)
 #include "Companion.h"
+#else
+/* NSO: the module does not extract the ROM, so Torch stays out of the link. Keep fs::path compiling. */
+#include <filesystem>
+#include <optional>
+namespace fs = std::filesystem;
+#endif
 #include <filesystem>
 #include <vector>
 #include <cstdint>
