@@ -26,6 +26,11 @@ extern "C" void gSPDisplayList(Gfx* pkt, Gfx* dl) {
     if (GameEngine_OTRSigCheck(imgData)) {
         auto resource = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(imgData);
         auto res = std::static_pointer_cast<Fast::DisplayList>(resource);
+#if defined(NSO_RLGL)   /* NSO: no DisplayList factory under RLGL; a missing list must not be dereferenced */
+        if (res == nullptr || res->Instructions.empty()) {
+            return;
+        }
+#endif
         dl = &res->Instructions[0];
     }
 
@@ -61,6 +66,11 @@ extern "C" void gSPInvalidateTexCache(Gfx* pkt, uintptr_t texAddr) {
         const auto res = NsoRes::LoadResource(data);   // Texture from NsoRes, else the ResourceManager
 #else
         const auto res = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(data);
+#endif
+#if defined(NSO_RLGL)   /* NSO: the resource was not found: leave the cache entry alone */
+        if (res == nullptr) {
+            return;
+        }
 #endif
         const auto type = static_cast<Fast::ResourceType>(res->GetInitData()->Type);
 

@@ -12,6 +12,18 @@
 
 #include "ModManager.h"
 
+#if defined(NSO_RLGL)
+extern "C" int MakeDirectory(const char* dirPath);   // host raylib
+extern "C" bool FileExists(const char* fileName);   // access(F_OK): true for files and directories, like std::filesystem::exists
+extern "C" bool DirectoryExists(const char* dirPath);
+/* NSO: ListMods' existence tests (the directory_iterator scans stay std::filesystem) */
+#define NSO_FEXISTS(p) FileExists((p).c_str())
+#define NSO_DIREXISTS(p) DirectoryExists((p).c_str())
+#else
+#define NSO_FEXISTS(p) std::filesystem::exists(p)
+#define NSO_DIREXISTS(p) (std::filesystem::exists(p) && std::filesystem::is_directory(p))
+#endif
+
 void CheckMK64O2RExists();
 void FindAndLoadMods();
 void PrintModInfo();
@@ -72,7 +84,7 @@ std::vector<std::string> ListMods() {
 #ifdef NSO_BUILD
     // NSO builds mk64.o2r from the user's ROM beside the module (SHIP_APP_DIR); a copy in the save folder wins
     const std::string main_path = Ship::Context::LocateFileAcrossAppDirs(game_asset_file);
-    if (!std::filesystem::exists(main_path)) {
+    if (!NSO_FEXISTS(main_path)) {
         SPDLOG_ERROR("NSO: {} not found", game_asset_file);
         _Exit(1); // no dialog inside NSO: the PC Ports tab makes mk64.o2r
     }
@@ -82,29 +94,39 @@ std::vector<std::string> ListMods() {
     const std::string assets_path = Ship::Context::LocateFileAcrossAppDirs(engine_asset_file);
 
     std::vector<std::string> archiveFiles;
-    if (std::filesystem::exists(main_path)) {
+    if (NSO_FEXISTS(main_path)) {
         archiveFiles.push_back(main_path);
     } else { // should not happen, but just in case
         GenerateAssetsMods();
         archiveFiles.push_back(main_path);
     }
 
-    if (std::filesystem::exists(assets_path)) {
+    if (NSO_FEXISTS(assets_path)) {
         archiveFiles.push_back(assets_path);
     }
 
     const std::string mods_path = Ship::Context::GetPathRelativeToAppDirectory("mods");
 
     // Create mods folder if it doesn't exist
-    if (!std::filesystem::exists(mods_path)) {
+    if (!NSO_FEXISTS(mods_path)) {
+#if defined(NSO_RLGL)   /* NSO: the host's raylib makes the whole path (MakeDirectory); the directory_iterator scans below stay */
+        MakeDirectory(mods_path.c_str());
+#else
         std::filesystem::create_directories(mods_path);
+#endif
         SPDLOG_INFO("Created mods folder at: {}", mods_path);
     }
 
-    if (std::filesystem::exists(mods_path) && std::filesystem::is_directory(mods_path)) {
+    if (NSO_DIREXISTS(mods_path)) {
         for (const auto& p : std::filesystem::directory_iterator(mods_path)) {
             auto ext = p.path().extension().string();
-            if (StringHelper::IEquals(ext, ".zip") || StringHelper::IEquals(ext, ".o2r") || std::filesystem::is_directory(p.path())) {
+            if (StringHelper::IEquals(ext, ".zip") || StringHelper::IEquals(ext, ".o2r") ||
+#if defined(NSO_RLGL)   /* NSO: DirectoryExists is opendir, and follows symlinks, as std::filesystem::is_directory does */
+                DirectoryExists(p.path().c_str())
+#else
+                std::filesystem::is_directory(p.path())
+#endif
+                ) {
                 archiveFiles.push_back(p.path().generic_string());
             }
         }
@@ -272,7 +294,7 @@ void AddCoreDependencies() {
 
 void CheckMK64O2RExists() {
 #ifdef NSO_BUILD
-    if (!std::filesystem::exists(Ship::Context::LocateFileAcrossAppDirs(game_asset_file))) {
+    if (!NSO_FEXISTS(Ship::Context::LocateFileAcrossAppDirs(game_asset_file))) {   // normal asset path (mk64.o2r)
         SPDLOG_ERROR("NSO: {} not found", game_asset_file);
         _Exit(1);
     }
@@ -280,7 +302,7 @@ void CheckMK64O2RExists() {
 #endif
     const std::string main_path = Ship::Context::GetPathRelativeToAppDirectory(game_asset_file);
 
-    if (!std::filesystem::exists(main_path)) {
+    if (!NSO_FEXISTS(main_path)) {   // compiled in under NSO_BUILD too, but the return above is taken
         GenerateAssetsMods();
     }
 }

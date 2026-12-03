@@ -28,6 +28,8 @@
 #include "../type/UnkSpawnData.h"
 #include "../type/Minimap.h"
 
+uint8_t* NsoDecodeRgba(const char* fileType, const void* data, size_t size, int* w, int* h);   // nsores.cpp (host raylib)
+
 namespace {
 using Init = std::shared_ptr<Ship::ResourceInitData>;
 using Parse = std::function<std::shared_ptr<Ship::IResource>(Ship::File&, Init)>;
@@ -235,18 +237,37 @@ std::shared_ptr<Ship::IResource> GenericArray(Ship::File& f, Init init) {   // t
 std::shared_ptr<Ship::IResource> Minimap(Ship::File& f, Init init) {   // a PNG, kept as 4 bit gray
     auto map = std::make_shared<MK64::Minimap>(init);
     int width = 0, height = 0;
+#if defined(NSO_RLGL_STBI)   /* the original; define this to bring it back */
     stbi_uc* data = stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(f.Buffer->data()), f.Buffer->size(),
                                           &width, &height, nullptr, 1);
     if (data == nullptr) {
         SPDLOG_ERROR("Minimap: Error loading minimap texture {}", stbi_failure_reason());
         return nullptr;
     }
+#else
+    /* NSO: decoded by the host's raylib (NsoDecodeRgba, nsores.cpp), then reduced to one channel as stbi does for a 1 channel
+     * request: gray stays, color is (77 r + 150 g + 29 b) >> 8 (gray comes back as r = g = b, which this leaves unchanged). */
+    uint8_t* rgba = NsoDecodeRgba(".png", f.Buffer->data(), f.Buffer->size(), &width, &height);
+    if (rgba == nullptr) {
+        SPDLOG_ERROR("Minimap: Error loading minimap texture");
+        return nullptr;
+    }
+    uint8_t* data = new uint8_t[(size_t)width * height];
+    for (size_t i = 0, n = (size_t)width * height; i < n; i++) {
+        data[i] = (uint8_t)((rgba[i * 4] * 77 + rgba[i * 4 + 1] * 150 + rgba[i * 4 + 2] * 29) >> 8);
+    }
+    delete[] rgba;
+#endif
     const size_t pixels = (size_t)width * height, packed = (pixels + 1) / 2;
     uint8_t* out = new uint8_t[packed];
     for (size_t i = 0; i < pixels; i += 2) {
         out[i / 2] = ((data[i] >> 4) << 4) | (i + 1 < pixels ? data[i + 1] >> 4 : 0);
     }
+#if defined(NSO_RLGL_STBI)
     stbi_image_free(data);
+#else
+    delete[] data;
+#endif
     map->Texture = { width, height, 1, packed, out };
     return map;
 }

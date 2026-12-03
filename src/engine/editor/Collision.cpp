@@ -20,6 +20,11 @@ namespace TrackEditor {
         uintptr_t lo;
         uintptr_t hi;
 
+#if defined(NSO_RLGL)   /* NSO: a display list that is not found (editor gizmo, a child path) comes back null; nothing to collide with */
+        if (model == nullptr) {
+            return;
+        }
+#endif
         Gfx* ptr = model;
         Vtx* vtx = NULL;
         size_t i = 0;
@@ -55,7 +60,14 @@ namespace TrackEditor {
                     const char* filePath = (const char*)hi;
                     ptr++;
                     size_t vtxDataOff = ptr->words.w1 & 0xFFFF;
+#if defined(NSO_RLGL)   /* NSO: a missing vertex resource stays null (null + offset is not null) */
+                    vtx = (Vtx*)ResourceGetDataByName(filePath);
+                    if (vtx != NULL) {
+                        vtx += vtxDataOff;
+                    }
+#else
                     vtx = ( (Vtx*)ResourceGetDataByName(filePath) ) + vtxDataOff;
+#endif
                     break;
                 }
                 case G_TRI1: {
