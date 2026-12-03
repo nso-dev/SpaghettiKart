@@ -166,6 +166,9 @@ GameEngine::GameEngine() {
     );
 #endif
 
+#if defined(NSO_RLGL)   /* NSO: the ControlDeck keeps no button names under NSO_RLGL (pads come from the NSO hook) */
+    std::unordered_map<CONTROLLERBUTTONS_T, std::string> buttonNames;
+#else
     auto buttonNames = std::unordered_map<CONTROLLERBUTTONS_T, std::string>({
                       { BTN_A, "A" },
                       { BTN_B, "B" },
@@ -182,6 +185,7 @@ GameEngine::GameEngine() {
                       { BTN_DUP, "DUp" },
                       { BTN_DDOWN, "DDown" },
                   });
+#endif
     auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>(), defaultMappings, buttonNames);
     const std::string assets_path = Ship::Context::LocateFileAcrossAppDirs(engine_asset_file);
     this->context->InitResourceManager({assets_path}, {}, 3); // without this line InitWindow fails in Gui::Init()
