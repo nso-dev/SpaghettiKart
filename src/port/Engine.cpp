@@ -108,6 +108,9 @@ GameEngine::GameEngine() {
     this->context->InitConsoleVariables(); // without this line the controldeck constructor failes in
                                            // ShipDeviceIndexMappingManager::UpdateControllerNamesFromConfig()
 
+#if defined(NSO_RLGL)   /* NSO: pads come from the NSO hook; no default key/pad mappings */
+    std::shared_ptr<Ship::ControllerDefaultMappings> defaultMappings;
+#else
     auto defaultMappings = std::make_shared<Ship::ControllerDefaultMappings>(
         // KeyboardKeyToButtonMappings
         std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<Ship::KbScancode>>{
@@ -161,6 +164,7 @@ GameEngine::GameEngine() {
         // SDLAxisDirectionToAxisDirectionMappings - use built-in LUS defaults
         std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, std::pair<SDL_GameControllerAxis, int32_t>>>>()
     );
+#endif
 
     auto buttonNames = std::unordered_map<CONTROLLERBUTTONS_T, std::string>({
                       { BTN_A, "A" },
