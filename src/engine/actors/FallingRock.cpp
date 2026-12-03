@@ -203,6 +203,7 @@ void AFallingRock::Draw(Camera* camera) {
     FrameInterpolation_RecordCloseChild();
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void AFallingRock::DrawEditorProperties() {
     ImGui::Text("Location");
     ImGui::SameLine();
@@ -228,3 +229,4 @@ void AFallingRock::DrawEditorProperties() {
             TimerLength = static_cast<uint32_t>(behaviour);
     }
 }
+#endif

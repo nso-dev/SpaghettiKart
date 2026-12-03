@@ -220,6 +220,7 @@ void OHedgehog::func_80083474(s32 objectIndex) {
     }
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OHedgehog::DrawEditorProperties() {
     Object* obj = &gObjectList[_objectIndex];
 
@@ -248,3 +249,4 @@ void OHedgehog::DrawEditorProperties() {
         PatrolEnd = FVector2D(0.0f, 0.0f);
     }
 }
+#endif

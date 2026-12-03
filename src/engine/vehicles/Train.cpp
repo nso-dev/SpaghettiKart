@@ -315,6 +315,7 @@ s32 ATrain::AddSmoke(s32 trainIndex, Vec3f pos, f32 velocity) {
     return objectIndex;
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void ATrain::DrawEditorProperties() {
     ImGui::Text("Passenger Cars");
     ImGui::SameLine();
@@ -392,3 +393,4 @@ void ATrain::DrawEditorProperties() {
         Speed = 0.0f;
     }
 }
+#endif

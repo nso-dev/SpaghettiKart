@@ -49,7 +49,9 @@ public:
     virtual void Tick() override;
     virtual void Draw(s32 cameraId) override;
     virtual void SetSpawnParams(SpawnParams& params) override;
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
     virtual void DrawEditorProperties() override;
+#endif
 
     void func_800555BC(s32 objectIndex, s32 cameraId);
     void func_8004A870(s32 cameraId, s32 objectIndex, f32 arg1);

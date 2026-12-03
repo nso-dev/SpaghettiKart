@@ -167,6 +167,7 @@ Gfx cloud_mesh[] = {
     gsSPEndDisplayList(),
 };
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void ACloud::DrawEditorProperties() {
     ImGui::Text("Location");
     ImGui::SameLine();
@@ -210,3 +211,4 @@ void ACloud::DrawEditorProperties() {
         Gravity = 0.0f;
     }
 }
+#endif

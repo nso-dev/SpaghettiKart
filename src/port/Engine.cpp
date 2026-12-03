@@ -281,6 +281,7 @@ GameEngine::GameEngine() {
                                     "Minimap", static_cast<uint32_t>(MK64::ResourceType::Minimap), 0);
 #endif
 
+#if !defined(NSO_RLGL)   /* NSO: no ImGui fonts in the module (the menu that used them is compiled out) */
     fontMono = CreateFontWithSize(16.0f, "fonts/Inconsolata-Regular.ttf");
     fontMonoLarger = CreateFontWithSize(20.0f, "fonts/Inconsolata-Regular.ttf");
     fontMonoLargest = CreateFontWithSize(24.0f, "fonts/Inconsolata-Regular.ttf");
@@ -288,6 +289,7 @@ GameEngine::GameEngine() {
     fontStandardLarger = CreateFontWithSize(20.0f, "fonts/Montserrat-Regular.ttf");
     fontStandardLargest = CreateFontWithSize(24.0f, "fonts/Montserrat-Regular.ttf");
     ImGui::GetIO().FontDefault = fontMono;
+#endif
 }
 
 bool GameEngine::GenAssetFile() {
@@ -690,6 +692,7 @@ uint8_t GameEngine::GetBankIdByName(const std::string& name) {
     return 0;
 }
 
+#if !defined(NSO_RLGL)
 ImFont* GameEngine::CreateFontWithSize(float size, std::string fontPath) {
     auto mImGuiIo = &ImGui::GetIO();
     ImFont* font;
@@ -735,6 +738,7 @@ ImFont* GameEngine::CreateFontWithSize(float size, std::string fontPath) {
                                                           &iconsConfig, sIconsRanges);
     return font;
 }
+#endif
 
 // End
 

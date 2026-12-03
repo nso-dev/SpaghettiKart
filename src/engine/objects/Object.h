@@ -45,5 +45,9 @@ public:
     virtual void Translate(FVector pos);
     void Rotate(IRotator rot);
     void SetScale(FVector scale);
+#if defined(NSO_RLGL)
+    virtual void DrawEditorProperties() {};
+#else
     virtual void DrawEditorProperties() { DrawDefaultEditorProperties(); };
+#endif
 };

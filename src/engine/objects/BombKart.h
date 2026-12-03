@@ -83,7 +83,9 @@ class OBombKart : public OObject {
     virtual void Tick() override;
     virtual void Draw(s32 cameraId) override;
     virtual void Translate(FVector pos) override;
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
     virtual void DrawEditorProperties() override;
+#endif
     void DrawBattle(s32 cameraId);
     void func_800563DC(s32 cameraId, s32 arg2);
     void func_800562E4(s32 cameraId, s32 arg0, s32 arg1, s32 arg2, s32 id);

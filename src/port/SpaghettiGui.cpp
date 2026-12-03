@@ -40,6 +40,10 @@ namespace Ship {
 #define TOGGLE_BTN ImGuiKey_F1
 #define TOGGLE_PAD_BTN ImGuiKey_GamepadBack
 
+#if defined(NSO_RLGL)   /* NSO: no ImGui editor dockspace in the module */
+void SpaghettiGui::DrawMenu() {
+}
+#else
 void SpaghettiGui::DrawMenu() {
     const std::shared_ptr<Window> wnd = Context::GetRawInstance()->GetWindow();
     const std::shared_ptr<Config> conf = Context::GetRawInstance()->GetConfig();
@@ -157,5 +161,6 @@ void SpaghettiGui::DrawMenu() {
 
     ImGui::End();
 }
+#endif
 
 } // namespace Ship

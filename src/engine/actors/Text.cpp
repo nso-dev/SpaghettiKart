@@ -452,6 +452,7 @@ void AText::FadeOut(Vtx* vtx) {
 }
 #undef fadeSpeed
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void AText::DrawEditorProperties() {
     bool updated = false;
     ImGui::Text("Text");
@@ -554,7 +555,9 @@ void AText::DrawEditorProperties() {
         Refresh();
     }
 }
+#endif
 
+#if !defined(NSO_RLGL)   /* NSO: editor-only */
 void AText::DrawColourEditor(bool* updated) {
     ImGui::Checkbox("Use single colour", &SingleColour);
 
@@ -601,3 +604,4 @@ void AText::DrawColourEditor(bool* updated) {
         }
     }
 }
+#endif

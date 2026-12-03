@@ -222,6 +222,7 @@ s32 ABoat::AddSmoke(size_t ferryIndex, Vec3f pos, f32 velocity) {
     return objectIndex;
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void ABoat::DrawEditorProperties() {
     ImGui::Text("Spawn Mode");
     ImGui::SameLine();
@@ -273,3 +274,4 @@ void ABoat::DrawEditorProperties() {
         Speed = 0.0f;
     }
 }
+#endif

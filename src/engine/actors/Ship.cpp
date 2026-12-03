@@ -77,6 +77,7 @@ void AShip::Tick() {
 
 bool AShip::IsMod() { return true; }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void AShip::DrawEditorProperties() {
     ImGui::Text("Ship Type");
     ImGui::SameLine();
@@ -163,3 +164,4 @@ void AShip::DrawEditorProperties() {
         SetScale(scale);
     }
 }
+#endif

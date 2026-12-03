@@ -69,7 +69,9 @@ class ABoat : public AActor {
     virtual void VehicleCollision(s32 playerId, Player* player) override;
     virtual s32 AddSmoke(size_t, Vec3f, f32);
     virtual bool IsMod() override;
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
     virtual void DrawEditorProperties() override;
+#endif
 private:
     static size_t _count;
     static std::map<uint32_t, std::vector<uint32_t>> BoatCounts;

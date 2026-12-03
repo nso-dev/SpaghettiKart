@@ -601,6 +601,7 @@ void OBombKart::Translate(FVector pos) {
     }
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OBombKart::DrawEditorProperties() {
     Object* obj = &gObjectList[_objectIndex];
 
@@ -641,3 +642,4 @@ void OBombKart::DrawEditorProperties() {
         SpeedB = 2.7f;
     }
 }
+#endif

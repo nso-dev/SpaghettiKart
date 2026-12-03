@@ -120,7 +120,9 @@ public:
     virtual void Draw(Camera* camera) override;
     virtual void SetSpawnParams(SpawnParams& params) override;
     virtual bool IsMod() override;
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
     virtual void DrawEditorProperties() override;
+#endif
       void DrawColourEditor(bool* updated);
     void FollowPlayer();
 

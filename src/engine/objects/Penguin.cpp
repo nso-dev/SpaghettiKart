@@ -420,6 +420,7 @@ void OPenguin::Reset() {
     _toggle = false;
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OPenguin::DrawEditorProperties() {
     ImGui::Text("Location");
     ImGui::SameLine();
@@ -524,3 +525,4 @@ void OPenguin::DrawEditorProperties() {
         Speed = 0.0f;
     }
 }
+#endif

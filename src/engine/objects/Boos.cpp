@@ -294,6 +294,7 @@ void OBoos::BooExit(s32 group) {
     _isActive = false;
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OBoos::DrawEditorProperties() {
     ImGui::Text("Num Boos");
     ImGui::SameLine();
@@ -340,3 +341,4 @@ void OBoos::DrawEditorProperties() {
         RightTrigger = IPathSpan(0, 0);
     }
 }
+#endif

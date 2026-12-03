@@ -374,6 +374,7 @@ void OTrophy::func_80086C6C(s32 objectIndex) {
     }
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OTrophy::DrawEditorProperties() {
     ImGui::Text("Location");
     ImGui::SameLine();
@@ -431,3 +432,4 @@ void OTrophy::DrawEditorProperties() {
         _bhv = static_cast<Behaviour>(behaviour);
     }
 }
+#endif

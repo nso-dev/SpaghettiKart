@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: only the editor property panels call this */
 #include <variant>
 #include "port/Game.h"
 
@@ -281,3 +282,5 @@ void DrawDefaultEditorProperties() {
         // }
     }, gEditor.eObjectPicker.eGizmo._selected);
 }
+
+#endif

@@ -52,6 +52,10 @@ public:
         std::vector<Triangle> Triangles;
         CollisionType Collision;
         float BoundingBoxSize;
+#if defined(NSO_RLGL)
+        virtual void DrawEditorProperties() {};
+#else
         virtual void DrawEditorProperties() { DrawDefaultEditorProperties(); };
+#endif
     };
 }

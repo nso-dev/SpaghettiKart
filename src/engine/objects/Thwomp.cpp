@@ -1477,6 +1477,7 @@ void OThwomp::func_8007E63C(s32 objectIndex) {
     }
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OThwomp::DrawEditorProperties() {
     ImGui::Text("Behaviour");
     ImGui::SameLine();
@@ -1581,3 +1582,4 @@ void OThwomp::DrawEditorProperties() {
         gObjectList[_objectIndex].boundingBoxSize = 0;
     }
 }
+#endif

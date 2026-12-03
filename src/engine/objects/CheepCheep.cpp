@@ -255,6 +255,7 @@ void OCheepCheep::func_8007BFB0(s32 objectIndex) {
     object_calculate_new_pos_offset(objectIndex);
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OCheepCheep::DrawEditorProperties() {
     Object* obj = &gObjectList[_objectIndex];
 
@@ -286,3 +287,4 @@ void OCheepCheep::DrawEditorProperties() {
         ActivationPoints = IPathSpan(0.0f, 0.0f);
     }
 }
+#endif

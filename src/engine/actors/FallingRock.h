@@ -34,7 +34,9 @@ public:
     virtual bool IsMod() override;
     virtual void Tick() override;
     virtual void Draw(Camera*) override;
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
     virtual void DrawEditorProperties() override;
+#endif
     void Reset();
 
 private:

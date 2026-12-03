@@ -186,6 +186,7 @@ void OCrab::func_80082E18(s32 objectIndex) {
     }
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void OCrab::DrawEditorProperties() {
     ImGui::Text("Start Location");
     ImGui::SameLine();
@@ -211,3 +212,4 @@ void OCrab::DrawEditorProperties() {
         gObjectList[_objectIndex].unk_01C[2] = _end.z;
     }
 }
+#endif

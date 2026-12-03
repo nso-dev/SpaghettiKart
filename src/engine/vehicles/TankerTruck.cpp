@@ -311,6 +311,7 @@ void ATankerTruck::VehicleCollision(s32 playerId, Player* player) {
     }
 }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void ATankerTruck::DrawEditorProperties() {
     ImGui::Text("Spawn Mode");
     ImGui::SameLine();
@@ -374,3 +375,4 @@ void ATankerTruck::DrawEditorProperties() {
         SpeedB = 0.0f;
     }
 }
+#endif

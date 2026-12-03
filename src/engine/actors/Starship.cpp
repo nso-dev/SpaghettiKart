@@ -62,6 +62,7 @@ void AStarship::Tick() {
 
 bool AStarship::IsMod() { return true; }
 
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
 void AStarship::DrawEditorProperties() {
     ImGui::Text("Location");
     ImGui::SameLine();
@@ -146,3 +147,4 @@ void AStarship::DrawEditorProperties() {
         SpeedB = 0.0f;
     }
 }
+#endif

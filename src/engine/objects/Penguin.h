@@ -47,7 +47,9 @@ public:
     virtual void Tick() override;
     virtual void Draw(s32 cameraId) override;
     virtual void Reset() override;
+#if !defined(NSO_RLGL)   /* NSO: editor property panels are never drawn in the module (no ImGui) */
     virtual void DrawEditorProperties() override;
+#endif
 private:
     void Behaviours(s32 objectIndex);
     void EmperorPenguin(s32 objectIndex);
