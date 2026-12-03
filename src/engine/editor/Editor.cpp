@@ -52,11 +52,13 @@ namespace TrackEditor {
         bIsEditorPaused = true;
         CVarSetInteger("gFreecam", true);
         CM_SetFreeCamera(true);
+#if !defined(NSO_RLGL)   /* NSO: the module has no editor windows (src/port/ui is not built into it) */
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Tools")->Show();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Scene Explorer")->Show();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Content Browser")->Show();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Track Properties")->Show();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Properties")->Show();
+#endif
     }
 
     void Editor::Disable() {
@@ -64,11 +66,13 @@ namespace TrackEditor {
         bIsEditorPaused = false;
         CVarSetInteger("gFreecam", false);
         CM_SetFreeCamera(false);
+#if !defined(NSO_RLGL)   /* NSO: the module has no editor windows (src/port/ui is not built into it) */
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Tools")->Hide();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Scene Explorer")->Hide();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Content Browser")->Hide();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Track Properties")->Hide();
         Ship::Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Properties")->Hide();
+#endif
     }
 
     bool Editor::IsEnabled() {

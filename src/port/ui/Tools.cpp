@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "Tools.h"
 #include "port/ui/PortMenu.h"
 #include "UIWidgets.h"
@@ -279,3 +280,5 @@ namespace TrackEditor {
         ImGui::PopStyleColor();
     }
 }
+
+#endif

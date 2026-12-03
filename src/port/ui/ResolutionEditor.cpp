@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "ResolutionEditor.h"
 #include <imgui.h>
 #include <libultraship/libultraship.h>
@@ -547,3 +548,5 @@ static RegisterMenuUpdateFunc updateFunc(UpdateResolutionVars, "Settings", "Grap
 static RegisterMenuInitFunc initFunc(RegisterResolutionWidgets);
 
 } // namespace BenGui
+
+#endif

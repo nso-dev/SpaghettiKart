@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "UIWidgets.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include <imgui_internal.h>
@@ -630,3 +631,5 @@ void DrawFlagArray8Mask(const std::string& name, uint8_t& flags) {
     ImGui::PopID();
 }
 } // namespace UIWidgets
+
+#endif

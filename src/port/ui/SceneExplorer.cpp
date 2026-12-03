@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "SceneExplorer.h"
 #include "port/ui/PortMenu.h"
 #include "UIWidgets.h"
@@ -86,3 +87,5 @@ namespace TrackEditor {
         }
     }
 }
+
+#endif

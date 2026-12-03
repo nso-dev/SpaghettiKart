@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "FreecamWindow.h"
 #include "port/ui/PortMenu.h"
 #include "port/Game.h"
@@ -203,3 +204,5 @@ static RegisterMenuInitFunc initFunc(RegisterFreecamWidgets);
 
 } // namespace Freecam
 } // namespace GameUI
+
+#endif

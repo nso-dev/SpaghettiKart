@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "ContentBrowser.h"
 #include "port/ui/PortMenu.h"
 #include "UIWidgets.h"
@@ -336,3 +337,5 @@ void ContentBrowserWindow::AddActorContent(std::string search) {
         return nullptr;
     }
 }
+
+#endif

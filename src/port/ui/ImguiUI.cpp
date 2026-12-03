@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "ImguiUI.h"
 #include "UIWidgets.h"
 #include "ResolutionEditor.h"
@@ -506,3 +507,5 @@ void GameMenuBar::DrawElement() {
         ImGui::EndMenuBar();
     }
 }
+
+#endif

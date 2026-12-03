@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: port menu / editor window, never drawn in the module (no ImGui there) */
 #include "Menu.h"
 #include "UIWidgets.h"
 #include "port/Engine.h"
@@ -807,3 +808,5 @@ void Menu::DrawElement() {
     ImGui::End();
 }
 } // namespace Ship
+
+#endif

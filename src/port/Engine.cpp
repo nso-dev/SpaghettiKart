@@ -399,7 +399,9 @@ void GameEngine::Create() {
     InitModsSystem();
     instance->gHMAS = new HMAS();
     instance->AudioInit();
+#if !defined(NSO_RLGL)   /* NSO: the module draws no ImGui, so no port menu or editor windows (src/port/ui) */
     GameUI::SetupGuiElements();
+#endif
 #if defined(__SWITCH__) || defined(__WIIU__)
     CVarRegisterInteger("gControlNav", 1); // always enable controller nav on switch/wii u
 #endif
@@ -411,7 +413,9 @@ void GameEngine::Destroy() {
     Ship::Switch::Exit();
 #endif
     UnloadMods();
+#if !defined(NSO_RLGL)
     GameUI::Destroy();
+#endif
     delete GameEngine::Instance;
     GameEngine::Instance = nullptr;
 }
