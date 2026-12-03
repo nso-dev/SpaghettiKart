@@ -122,6 +122,7 @@ void SpaghettiGui::DrawMenu() {
         }
     }
 
+#if !defined(NSO_RLGL)   /* NSO: no ConsoleWindow */
 #if __APPLE__
     if ((ImGui::IsKeyDown(ImGuiKey_LeftSuper) || ImGui::IsKeyDown(ImGuiKey_RightSuper)) &&
         ImGui::IsKeyPressed(ImGuiKey_R, false)) {
@@ -136,6 +137,7 @@ void SpaghettiGui::DrawMenu() {
             Context::GetRawInstance()->GetWindow()->GetGui()->GetGuiWindow("Console"))
             ->Dispatch("reset");
     }
+#endif
 #endif
 
     if (GetMenuBar()) {
