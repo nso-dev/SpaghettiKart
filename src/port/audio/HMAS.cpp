@@ -1,3 +1,9 @@
+#if defined(NSO_RLGL)   /* NSO: HMAS.cpp is the only user of miniaudio and the game imports no ma_* symbol, so make the whole
+                         * API file-local: the compiler then drops every unused ma_* function (nodes, filters, spatializer,
+                         * encoders...) instead of keeping ~1000 exported ones. Must come before the first miniaudio.h include
+                         * (HMAS.h pulls it in). */
+#define MA_API static
+#endif
 #include "HMAS.h"
 
 #define MINIAUDIO_IMPLEMENTATION
