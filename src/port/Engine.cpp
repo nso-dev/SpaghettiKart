@@ -747,6 +747,9 @@ ImFont* GameEngine::CreateFontWithSize(float size, std::string fontPath) {
 // End
 
 extern "C" uint32_t GameEngine_GetSampleRate() {
+#if defined(NSO_RLGL)   /* NSO: host AudioStream is 48000; the module resamples from 26800. No Ship::Audio. */
+    return 26800;
+#else
     auto player = Ship::Context::GetRawInstance()->GetAudio()->GetAudioPlayer();
     if (player == nullptr) {
         return 0;
@@ -757,6 +760,7 @@ extern "C" uint32_t GameEngine_GetSampleRate() {
     }
 
     return player->GetSampleRate();
+#endif
 }
 
 extern "C" uint32_t GameEngine_GetSamplesPerFrame() {
