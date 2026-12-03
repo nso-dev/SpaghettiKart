@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "UnkActorSpawnDataFactory.h"
 #include "../type/UnkSpawnData.h"
 #include "spdlog/spdlog.h"
@@ -32,3 +33,5 @@ ResourceFactoryBinaryUnkActorSpawnDataV0::ReadResource(std::shared_ptr<Ship::Fil
     return section;
 }
 } // namespace MK64
+
+#endif

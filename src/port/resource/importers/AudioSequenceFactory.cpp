@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "AudioSequenceFactory.h"
 #include "../type/AudioBank.h"
 #include "port/Engine.h"
@@ -63,3 +64,5 @@ SM64::AudioSequenceFactoryV0::ReadResource(std::shared_ptr<Ship::File> file,
 
     return bank;
 }
+
+#endif

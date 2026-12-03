@@ -5,6 +5,9 @@
 #include <libultra/gbi.h>
 #include <common_structs.h>
 
+#if defined(NSO_RLGL)   /* NSO: the same struct as the game header, so one importer file can include both */
+#include <actor_types.h>
+#else
 struct ActorSpawnData {
     /* 0x00 */ Vec3s pos;
     union {
@@ -12,6 +15,7 @@ struct ActorSpawnData {
         /* 0x06 */ s16 signedSomeId;
     };
 };
+#endif
 
 namespace MK64 {
 class ActorSpawn : public Ship::Resource<ActorSpawnData> {

@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "TrackSectionsFactory.h"
 #include "../type/TrackSections.h"
 #include "spdlog/spdlog.h"
@@ -73,3 +74,5 @@ ResourceFactoryXMLTrackSectionsV0::ReadResource(std::shared_ptr<Ship::File> file
     return section;
 }
 } // namespace MK64
+
+#endif

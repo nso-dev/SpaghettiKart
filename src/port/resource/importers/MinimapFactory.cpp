@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "MinimapFactory.h"
 #include "port/resource/type/Minimap.h"
 #include "spdlog/spdlog.h"
@@ -52,3 +53,5 @@ ResourceFactoryBinaryMinimapV0::ReadResource(std::shared_ptr<Ship::File> file,
 }
 
 }
+
+#endif

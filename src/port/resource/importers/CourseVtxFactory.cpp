@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "CourseVtxFactory.h"
 #include "../type/CourseVtx.h"
 #include "spdlog/spdlog.h"
@@ -35,3 +36,5 @@ ResourceFactoryBinaryCourseVtxV0::ReadResource(std::shared_ptr<Ship::File> file,
     return cvtx;
 }
 } // namespace MK64
+
+#endif

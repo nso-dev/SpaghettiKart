@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "TrackPathPointFactory.h"
 #include "../type/TrackPathPointData.h"
 #include "spdlog/spdlog.h"
@@ -72,3 +73,5 @@ ResourceFactoryXMLTrackPathPointsV0::ReadResource(std::shared_ptr<Ship::File> fi
 }
 
 } // namespace MK64
+
+#endif

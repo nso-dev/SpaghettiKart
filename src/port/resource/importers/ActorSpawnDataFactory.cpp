@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "ActorSpawnDataFactory.h"
 #include "../type/SpawnData.h"
 #include "spdlog/spdlog.h"
@@ -31,3 +32,5 @@ ResourceFactoryBinaryActorSpawnDataV0::ReadResource(std::shared_ptr<Ship::File> 
     return section;
 }
 } // namespace MK64
+
+#endif

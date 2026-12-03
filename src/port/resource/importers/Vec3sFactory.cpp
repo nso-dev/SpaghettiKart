@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "Vec3sFactory.h"
 #include "../type/Vec3sArray.h"
 #include "spdlog/spdlog.h"
@@ -27,3 +28,5 @@ ResourceFactoryBinaryVec3sV0::ReadResource(std::shared_ptr<Ship::File> file,
     return vec;
 }
 } // namespace SF64
+
+#endif

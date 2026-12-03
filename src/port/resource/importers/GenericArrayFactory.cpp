@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "GenericArrayFactory.h"
 #include "../type/GenericArray.h"
 #include "spdlog/spdlog.h"
@@ -112,3 +113,5 @@ ResourceFactoryBinaryGenericArrayV0::ReadResource(std::shared_ptr<Ship::File> fi
     return arr;
 }
 } // namespace SF64
+
+#endif

@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "ArrayFactory.h"
 #include "../type/Array.h"
 #include "spdlog/spdlog.h"
@@ -64,3 +65,5 @@ ResourceFactoryBinaryArrayV0::ReadResource(std::shared_ptr<Ship::File> file,
     return array;
 }
 } // namespace MK64
+
+#endif

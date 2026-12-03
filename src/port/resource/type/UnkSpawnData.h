@@ -5,6 +5,9 @@
 #include <libultra/gbi.h>
 #include <common_structs.h>
 
+#if defined(NSO_RLGL)   /* NSO: the same struct as the game header, so one importer file can include both */
+#include <actor_types.h>
+#else
 struct UnkActorSpawnData {
     /* 0x00 */ Vec3s pos;
     // Techinically only the bottom byte of someId is the "id". The top byte is used for flags.
@@ -12,6 +15,7 @@ struct UnkActorSpawnData {
     // Stores the tree's original Y position.
     /* 0x08 */ s16 unk8;
 };
+#endif
 
 namespace MK64 {
 class UnkActorSpawn : public Ship::Resource<UnkActorSpawnData> {

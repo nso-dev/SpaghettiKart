@@ -1,3 +1,4 @@
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build parses this type in NsoImporters.cpp */
 #include "CPUFactory.h"
 #include "../type/CPU.h"
 #include "spdlog/spdlog.h"
@@ -27,3 +28,5 @@ std::shared_ptr<Ship::IResource> ResourceFactoryBinaryCPUV0::ReadResource(std::s
     return ai;
 }
 } // namespace MK64
+
+#endif

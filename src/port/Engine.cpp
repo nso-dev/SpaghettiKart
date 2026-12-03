@@ -23,6 +23,7 @@
 #include "resource/importers/UnkActorSpawnDataFactory.h"
 #include "resource/importers/ArrayFactory.h"
 #include "resource/importers/MinimapFactory.h"
+void NsoRegisterImporters(const std::shared_ptr<Ship::ResourceLoader>& loader); // NSO: NsoImporters.cpp
 #include "resource/importers/BetterTextureFactory.h"
 #include <ship/window/gui/Fonts.h>
 #include "ship/window/gui/resource/Font.h"
@@ -206,6 +207,7 @@ GameEngine::GameEngine() {
     //this->context->InitGfxDebugger();
 
     auto loader = context->GetResourceManager()->GetResourceLoader();
+#if !defined(NSO_RLGL)   /* NSO: the RLGL build registers the SK importers of NsoImporters.cpp */
     loader->RegisterResourceFactory(std::make_shared<SM64::AudioBankFactoryV0>(), RESOURCE_FORMAT_BINARY, "AudioBank",
                                     static_cast<uint32_t>(SF64::ResourceType::Bank), 0);
     loader->RegisterResourceFactory(std::make_shared<SM64::AudioSampleFactoryV0>(), RESOURCE_FORMAT_BINARY,
@@ -219,6 +221,9 @@ GameEngine::GameEngine() {
     loader->RegisterResourceFactory(std::make_shared<SF64::ResourceFactoryBinaryGenericArrayV0>(),
                                     RESOURCE_FORMAT_BINARY, "GenericArray",
                                     static_cast<uint32_t>(SF64::ResourceType::GenericArray), 0);
+#else
+    NsoRegisterImporters(loader);
+#endif
     // loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryBinaryTextureV0>(), RESOURCE_FORMAT_BINARY,
     //                                 "Texture", static_cast<uint32_t>(Fast::ResourceType::Texture), 0);
     // loader->RegisterResourceFactory(std::make_shared<Fast::ResourceFactoryBinaryTextureV1>(), RESOURCE_FORMAT_BINARY,
@@ -245,6 +250,7 @@ GameEngine::GameEngine() {
 
     loader->RegisterResourceFactory(std::make_shared<Ship::ResourceFactoryBinaryBlobV0>(), RESOURCE_FORMAT_BINARY,
                                     "Blob", static_cast<uint32_t>(Ship::ResourceType::Blob), 0);
+#if !defined(NSO_RLGL)
     loader->RegisterResourceFactory(std::make_shared<MK64::ResourceFactoryBinaryArrayV0>(), RESOURCE_FORMAT_BINARY,
                                     "Array", static_cast<uint32_t>(MK64::ResourceType::MK_Array), 0);
     loader->RegisterResourceFactory(std::make_shared<MK64::ResourceFactoryBinaryCPUV0>(), RESOURCE_FORMAT_BINARY, "CPU",
@@ -271,6 +277,7 @@ GameEngine::GameEngine() {
                                     static_cast<uint32_t>(MK64::ResourceType::UnkSpawnData), 0);
     loader->RegisterResourceFactory(std::make_shared<MK64::ResourceFactoryBinaryMinimapV0>(), RESOURCE_FORMAT_BINARY,
                                     "Minimap", static_cast<uint32_t>(MK64::ResourceType::Minimap), 0);
+#endif
 
     fontMono = CreateFontWithSize(16.0f, "fonts/Inconsolata-Regular.ttf");
     fontMonoLarger = CreateFontWithSize(20.0f, "fonts/Inconsolata-Regular.ttf");
