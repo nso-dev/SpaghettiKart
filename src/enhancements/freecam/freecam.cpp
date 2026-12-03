@@ -42,7 +42,11 @@ u32 fTargetPlayer = false;
 u32 fMode; // freecam mode should probably be an enum
 u32 fModeInit = false;
 
+#if defined(NSO_RLGL)   /* NSO: freecam is driven by the N64 pads NSO writes; no SDL keyboard */
+u32 bFreecamUseController = true;
+#else
 u32 bFreecamUseController = false;
+#endif
 
 /**
  * Controls
@@ -188,12 +192,17 @@ bool FreecamKeyDown(int virtualKey) {
     static bool prevKeyState[256] = { false }; // Store previous key states
     bool isDownNow = false;
 
+#if defined(NSO_RLGL)   /* NSO: no SDL keyboard state */
+    if (false) {
+    }
+#else
     if (wnd->GetWindowBackend() == Fast::WindowBackend::FAST3D_SDL_OPENGL ||
         wnd->GetWindowBackend() == Fast::WindowBackend::FAST3D_SDL_METAL) {
         // Use SDL to check key states
         const uint8_t* keystate = SDL_GetKeyboardState(NULL);
         isDownNow = keystate[virtualKey] != 0;
     }
+#endif
 #ifdef _WIN32
     else if (wnd->GetWindowBackend() == Fast::WindowBackend::FAST3D_DXGI_DX11) {
         // Use Windows GetKeyState for DirectX
@@ -309,6 +318,7 @@ void freecam_keyboard_manager(Camera* camera, Vec3f forwardVector) {
         // Keyboard/mouse OpenGL/SDL
     }
 #endif
+#if !defined(NSO_RLGL)   /* NSO: no SDL keyboard/mouse freecam input */
     else if (wnd->GetWindowBackend() == Fast::WindowBackend::FAST3D_SDL_OPENGL ||
              wnd->GetWindowBackend() == Fast::WindowBackend::FAST3D_SDL_METAL) {
         const uint8_t* keystate = SDL_GetKeyboardState(NULL);
@@ -344,6 +354,7 @@ void freecam_keyboard_manager(Camera* camera, Vec3f forwardVector) {
             FastMove = true;
         }
     }
+#endif
 
     // Target previous player
     if (TargetPreviousPlayer) {
