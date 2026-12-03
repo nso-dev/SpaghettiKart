@@ -89,7 +89,13 @@ extern "C" void TrackBrowser_SetTrack(const char* name) {
 
 static std::string sCurrentlySelectedTrack = "";
 extern "C" void TrackBrowser_SetTrackFromCup(void) {
+#ifdef NSO_BUILD
+    /* test hook: NSO_TEST_TRACK=hm:harbour forces the course for headless runs */
+    static const char* sForced = getenv("NSO_TEST_TRACK");
+    const std::string track = (sForced && *sForced) ? std::string(sForced) : GetWorld()->GetCurrentCup()->GetTrack();
+#else
     const std::string& track = GetWorld()->GetCurrentCup()->GetTrack();
+#endif
     // Prevent repeated invoke spams
     if (track != sCurrentlySelectedTrack) {
         sCurrentlySelectedTrack = track;
