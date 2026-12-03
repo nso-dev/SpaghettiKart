@@ -23,6 +23,7 @@
 #include "racing/actors.h"
 #include "racing/render_courses.h"
 #include "main.h"
+#include "port/NsoTime.h"
 #include "render_player.h"
 #include "engine/TrackBrowser.h"
 #include <racing/memory.h>
@@ -108,7 +109,7 @@ void credits_loop(void) {
 
     D_802874A0 = 0;
     if (gIsInQuitToMenuTransition) {
-        gQuitToMenuTransitionCounter--;
+        NSO_TADD(gQuitToMenuTransitionCounter, -1); /* NSO: game time (was gQuitToMenuTransitionCounter--;); credits path only */
         if (gQuitToMenuTransitionCounter == 0) {
             gIsInQuitToMenuTransition = 0;
             gGamestateNext = CREDITS_SEQUENCE;

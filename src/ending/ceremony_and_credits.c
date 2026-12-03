@@ -23,6 +23,7 @@
 #include "defines.h"
 
 #include "port/Engine.h"
+#include "port/NsoTime.h"
 #include "port/Game.h"
 
 f32 D_802856B0 = 98.0f;
@@ -36,6 +37,13 @@ s32 D_802856C8[3] = { 0 }; // padding?
 
 s16 sCutsceneShot;
 s16 gCutsceneShotTimer;
+/* NSO: with gGameTimeScale < 1 the shot timer holds one value for several displayed frames. Exact-time events
+ * (cutscene_event start == end) and the shot-end test run before the increment, so they only fire on the first
+ * displayed frame that holds a value. Set at the top of play_cutscene; always 1 at gGameTimeScale >= 1 (30 FPS). */
+static s32 sShotTimerFresh = 1;
+static s16 sShotTimerSeen = -1;
+static s16 sShotIndexSeen = -1;
+static s32 sShotCutsceneSeen = -1;
 s32 D_802876D4;
 s32 D_802876D8;
 s32 D_802876DC; // fake/padding? Or D8 is array?
@@ -114,7 +122,13 @@ s32 f32_lerp(f32* dest, f32 src, f32 lerp) {
     if (lerp > 1.0f) {
         lerp = 1.0f;
     }
-
+    /* NSO: same rule as time_scaled_percent in src/render_player.c so a shorter displayed frame
+     * approaches the target at the same real-time rate. At gGameTimeScale >= 1 (30 FPS) this is a no-op. */
+    if (gGameTimeScale >= 1.0f || lerp <= 0.0f || lerp >= 1.0f) {
+        /* *dest = *dest + ((src - *dest) * lerp); */
+    } else {
+        lerp = 1.0f - powf(1.0f - lerp, gGameTimeScale);
+    }
     *dest = *dest + ((src - *dest) * lerp);
 
     if (src == *dest) {
@@ -329,7 +343,8 @@ s32 move_point_along_spline(Vec3f point, f32* arg1, struct struct_80283430 splin
 #endif
 
     progressChange = (((secondSpeed - firstSpeed)) * *progress + firstSpeed);
-    if (1 <= (*progress += progressChange)) {
+    NSO_TADDF(*progress, progressChange); /* NSO: game time (was *progress += progressChange) */
+    if (1 <= *progress) {
         (*splineSegment)++;
         if (spline[*splineSegment + 3].unk0 == -1) {
             *splineSegment = 0;
@@ -417,7 +432,7 @@ void func_80282F00(s16* arg0, s16 arg1) {
         *arg0 = (*arg0 & 0x8000) + 0xC000;
         return;
     }
-    *arg0 += arg1;
+    NSO_TADD(*arg0, arg1); /* NSO: game time (was *arg0 += arg1;) */
 }
 
 void func_80282F44(s32 arg0, CinematicCamera* arg1, Camera* camera) {
@@ -432,12 +447,15 @@ void func_80282F44(s32 arg0, CinematicCamera* arg1, Camera* camera) {
     if ((arg0 == 0) || (arg0 == 1)) {
         if ((arg1->unk48[0] != 0) || (arg1->unk48[1] != 0)) {
             calculate_distance_angle_y_and_angle_y_to_xz(pos, lookat, &distance, &angleCam[0], &angleCam[1]);
+            /* NSO: not scaled: angleCam is an offset from the spline point, recomputed every frame (not an accumulator) */
             angleCam[arg0] += (((f32) arg1->unk48[arg0]) * sins(arg1->unk4E[arg0]));
             if ((angleCam[0] < 0x3800) && (angleCam[0] >= -0x37FF)) {
                 apply_distance_angle_y_and_angle_y_to_xz(pos, lookat, distance, angleCam[0], angleCam[1]);
             }
             func_80282F00(&arg1->unk4E[arg0], arg1->unk54[arg0]);
-            if (adjust_s16_value_transition(&arg1->unk48[arg0], 0, arg1->unk5A[arg0]) == false) {
+            /* NSO: decay speed in game time (was adjust_s16_value_transition(&arg1->unk48[arg0], 0, arg1->unk5A[arg0])) */
+            if (adjust_s16_value_transition(&arg1->unk48[arg0], 0,
+                                            nso_time_step(&arg1->unk5A[arg0], arg1->unk5A[arg0])) == false) {
                 arg1->unk4E[arg0] = 0;
             }
         }
@@ -458,8 +476,9 @@ void func_802830B4(CinematicCamera* arg0, s16 arg1, s16 arg2, s16 arg3) {
 void func_80283100(CinematicCamera* arg0, Camera* camera) {
     if (arg0->unk60 != 0) {
         arg0->unk6E = (coss((u16) arg0->unk64) * arg0->unk60) / 256;
-        arg0->unk64 += arg0->unk68;
-        adjust_s16_value_transition(&arg0->unk60, 0, arg0->unk6C);
+        NSO_TADDF(arg0->unk64, arg0->unk68); /* NSO: game time (was arg0->unk64 += arg0->unk68;) */
+        /* NSO: decay speed in game time (was adjust_s16_value_transition(&arg0->unk60, 0, arg0->unk6C)) */
+        adjust_s16_value_transition(&arg0->unk60, 0, nso_time_step(&arg0->unk6C, arg0->unk6C));
     } else {
         arg0->unk64 = 0.0f;
     }
@@ -479,6 +498,9 @@ void func_80283240(s16 arg0) {
  * If `end` is -1, call for the rest of the shot.
  */
 s32 cutscene_event(CameraEvent event, CinematicCamera* camera, s16 start, s16 end) {
+    if (start == end && !sShotTimerFresh) { /* NSO: exact-time event, already fired for this value */
+        return 0;
+    }
     if (gCutsceneShotTimer >= start) {
         if ((end == -1) || (end >= gCutsceneShotTimer)) {
             event(camera);
@@ -550,6 +572,7 @@ void init_cinematic_camera(void) {
     camera->unk20 = 60.0f;// gCameraFOV[0];
     sCutsceneShot = 0;
     gCutsceneShotTimer = 0;
+    sShotTimerSeen = -1; /* NSO: first frame of a new run is fresh */
     D_802876D4 = 0;
     reset_spline();
 
@@ -1486,7 +1509,7 @@ void func_802847CC(CinematicCamera* camera) {
     }
 #endif
 
-    if (gCutsceneShotTimer == sp2C) {
+    if (gCutsceneShotTimer == sp2C && sShotTimerFresh) { /* NSO: && sShotTimerFresh */
         if (D_80286A04[D_800DC5E4].unk0 != 2) {
             func_80280268(D_80286A04[D_800DC5E4 + 1].trackId);
         }
@@ -1518,6 +1541,12 @@ void play_cutscene(CinematicCamera* camera) {
     if (!camera->cutscene) {
         return;
     }
+    /* NSO: first displayed frame holding this (cutscene, shot, timer)? */
+    sShotTimerFresh = gGameTimeScale >= 1.0f || gCutsceneShotTimer != sShotTimerSeen ||
+                      sCutsceneShot != sShotIndexSeen || camera->cutscene != sShotCutsceneSeen;
+    sShotTimerSeen = gCutsceneShotTimer;
+    sShotIndexSeen = sCutsceneShot;
+    sShotCutsceneSeen = camera->cutscene;
     switch (camera->cutscene) {
         CUTSCENE(2, gCutScene)
         break;
@@ -1537,7 +1566,7 @@ void play_cutscene(CinematicCamera* camera) {
     if ((cutsceneDuration != 0) && ((gCutsceneShotTimer & 0xC000) == 0)) {
 
         if (gCutsceneShotTimer < 16383) {
-            gCutsceneShotTimer++;
+            NSO_TADD(gCutsceneShotTimer, 1); /* NSO: game time (was gCutsceneShotTimer++;) */
         }
         if (gCutsceneShotTimer == cutsceneDuration) {
             sCutsceneShot++;
@@ -1589,5 +1618,5 @@ void ceremony_transition_sliding_borders(void) {
     //gDPFillRectangle(gDisplayListHead++, 0, (s32) uly, 319, 239);
 
     gDPSetCycleType(gDisplayListHead++, G_CYC_1CYCLE);
-    adjust_f32_value_transition(&gSizeSlidingBorders, gOrderedSizeSlidingBorders, D_802856BC / D_802856B4);
+    adjust_f32_value_transition(&gSizeSlidingBorders, gOrderedSizeSlidingBorders, (D_802856BC / D_802856B4) * gGameTimeScale); /* NSO: game time (was D_802856BC / D_802856B4) */
 }

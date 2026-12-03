@@ -20,6 +20,7 @@
 #include "racing/math_util.h"
 #include <string.h>
 #include "port/interpolation/FrameInterpolation.h"
+#include "port/NsoTime.h"
 
 #include "src/port/Game.h"
 #include "engine/Matrix.h"
@@ -180,10 +181,10 @@ void func_80280884(void) {
 
 void balloon_update(CeremonyActor* actor) {
     render_balloon(actor->pos, 1.0f, actor->unk2E, actor->unk2C);
-    actor->pos[1] += 0.8f;
+    NSO_TADDF(actor->pos[1], 0.8f); /* NSO: game time (was actor->pos[1] += 0.8f;) */
     actor->unk2E = sins(actor->unk30) * actor->unk34;
-    actor->unk30 += actor->unk32;
-    actor->timer++;
+    NSO_TADD(actor->unk30, actor->unk32); /* NSO: game time (was actor->unk30 += actor->unk32;) */
+    NSO_TADD(actor->timer, 1); /* NSO: game time (was actor->timer++;) */
 
     // Delete actor
     if (actor->timer > 800) {
@@ -200,10 +201,12 @@ void balloon_update(CeremonyActor* actor) {
  */
 void firework_cone_update_and_spawn_burst(Firework* cone) {
     if (cone->unk44 < 30) {
-        cone->pos[1] += 2.5f;
-        cone->pos[0] += random_who_knows(0.2f);
-        cone->pos[2] += random_who_knows(0.2f);
-    } else if (cone->unk2C == 4) {
+        NSO_TADDF(cone->pos[1], 2.5f); /* NSO: game time (was cone->pos[1] += 2.5f;) */
+        NSO_TADDF(cone->pos[0], random_who_knows(0.2f)); /* NSO: game time (was cone->pos[0] += random_who_knows(0.2f);) */
+        NSO_TADDF(cone->pos[2], random_who_knows(0.2f)); /* NSO: game time (was cone->pos[2] += random_who_knows(0.2f);) */
+    /* NSO: unk8 (unused in Firework, zeroed by new_actor) = unk2C advanced at the end of the last frame, so the
+     * burst spawns once, on the first displayed frame that holds 4 */
+    } else if (cone->unk2C == 4 && (cone->unk8 || gGameTimeScale >= 1.0f)) { /* was: else if (cone->unk2C == 4) { */
         Firework* burst = (Firework*) new_actor(&initCone);
         burst->pos[0] = cone->pos[0];
         burst->pos[1] = cone->pos[1];
@@ -282,23 +285,27 @@ void firework_update(Firework* actor) {
 
     } else {
         if (actor->unk2C < 5) {
-            actor->unk3C += actor->unk40 * 2;
-            actor->unk34 += actor->unk38 * 2;
+            NSO_TADDF(actor->unk3C, actor->unk40 * 2); /* NSO: game time (was actor->unk3C += actor->unk40 * 2;) */
+            NSO_TADDF(actor->unk34, actor->unk38 * 2); /* NSO: game time (was actor->unk34 += actor->unk38 * 2;) */
         } else {
-            actor->unk3C += actor->unk40 / (1.0f + (((actor->unk2C * 7) - 0x23) / 10.0f));
-            actor->unk34 += actor->unk38 / (1.0f + (((actor->unk2C * 7) - 0x23) / 10.0f));
+            NSO_TADDF(actor->unk3C, actor->unk40 / (1.0f + (((actor->unk2C * 7) - 0x23) / 10.0f))); /* NSO: game time (was actor->unk3C += ...) */
+            NSO_TADDF(actor->unk34, actor->unk38 / (1.0f + (((actor->unk2C * 7) - 0x23) / 10.0f))); /* NSO: game time (was actor->unk34 += ...) */
             if (actor->unk3C < 0) {
                 actor->unk3C = 0;
             }
         }
-        actor->unk2C += 1;
+        {
+            const s32 stageBefore = actor->unk2C;
+            NSO_TADD(actor->unk2C, 1); /* NSO: game time (was actor->unk2C += 1;) */
+            actor->unk8 = actor->unk2C != stageBefore; /* NSO: advanced this frame (see cone update) */
+        }
         if (((actor->unk3C > 0) && ((actor->unk34 > 0.0f))) || (actor->unk2C < 30)) {
             render_fireworks(actor->pos, actor->unk34, actor->unk30, (s16) actor->unk3C);
         } else {
             actor->isActive = 0;
         }
     }
-    actor->unk44 += 1;
+    NSO_TADD(actor->unk44, 1); /* NSO: game time (was actor->unk44 += 1;) */
     // @port Pop the transform id.
     FrameInterpolation_RecordCloseChild();  
 }
@@ -309,8 +316,14 @@ void unused_80280FA0(UNUSED CeremonyActor* actor) {
 void unused_80280FA8(UNUSED CeremonyActor* actor) {
 }
 
+/* NSO: with gGameTimeScale < 1 the actorTimer holds one value for several displayed frames. This is 1 when the
+ * counter advanced at the end of the last frame (so the value being tested is new): pre-increment == tests then
+ * fire once per value instead of once per displayed frame. */
+static s32 sActorTimerFresh = 1;
+
 void balloons_and_fireworks_init(void) {
     D_802874D8.actorTimer = 0;
+    sActorTimerFresh = 1; /* NSO: value 0 is new */
     sPodiumActorList = (CeremonyActor*) get_next_available_memory_addr(sizeof(CeremonyActor) * 200);
     memset(sPodiumActorList, 0, (sizeof(CeremonyActor) * 200));
     new_actor(&initDummy);
@@ -357,7 +370,9 @@ void spawn_firework_cone(s32 arg0, s32 arg1, s32 arg2) {
     f32 num;
     static u32 D_80287540;
 
-    if (((f32) random_float_between_0_and_1() * (D_802874B0[7] + 0xD)) < 1.0f) {
+    /* NSO: the chance is per game-time unit, so a displayed frame shorter than a 30 Hz frame rolls less (1 at 30 FPS) */
+    if (((f32) random_float_between_0_and_1() * (D_802874B0[7] + 0xD)) < (gGameTimeScale < 1.0f ? gGameTimeScale : 1.0f)) {
+    /* was: if (((f32) random_float_between_0_and_1() * (D_802874B0[7] + 0xD)) < 1.0f) { */
         Firework* cone;
         cone = (Firework*) new_actor(&initBurst);
         cone->pos[0] = random_who_knows(0.0f) + arg0;
@@ -390,19 +405,25 @@ void spawn_timer(void) {
 
     guLookAtF(D_80287500, camera->pos[0], camera->pos[1], camera->pos[2], camera->lookAt[0], camera->lookAt[1],
               camera->lookAt[2], camera->up[0], camera->up[1], camera->up[2]);
+    /* NSO: == tests below run before the increment; fire only on the first displayed frame holding the value */
+    const s32 fresh = sActorTimerFresh || gGameTimeScale >= 1.0f;
     if (D_802874D8.unk1D < 3) {
         if (D_802874D8.actorTimer < 300) {
             lookAtY = camera->lookAt[1];
             spawn_firework_cone(-0xE0E, (s32) (((lookAtY - camera->pos[1]) * 1.5f) + lookAtY), -0x258);
         }
-        if (D_802874D8.actorTimer == 120) {
+        if (D_802874D8.actorTimer == 120 && fresh) { /* NSO: && fresh */
             spawn_balloons(-0xC6C, (s32) ((f32) D_802874B0[10] + 210.0f), -0x1EF);
         }
-    } else if (D_802874D8.actorTimer == 2) {
+    } else if (D_802874D8.actorTimer == 2 && fresh) { /* NSO: && fresh */
         spawn_balloons(-0xC6C, (s32) ((f32) D_802874B0[10] + 210.0f), -0x1EF);
     }
 
-    D_802874D8.actorTimer += 1;
+    {
+        const s32 timerBefore = D_802874D8.actorTimer;
+        NSO_TADD(D_802874D8.actorTimer, 1); /* NSO: game time (was D_802874D8.actorTimer += 1;) */
+        sActorTimerFresh = D_802874D8.actorTimer != timerBefore;
+    }
 }
 
 void* sUpdate[][3] = {

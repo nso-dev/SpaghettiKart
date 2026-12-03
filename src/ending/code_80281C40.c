@@ -3,6 +3,7 @@
 
 #include "code_80281C40.h"
 #include "main.h"
+#include "port/NsoTime.h"
 #include "racing/math_util.h"
 #include "models/tracks/royal_raceway/royal_raceway_displaylists.h"
 #include "racing/skybox_and_splitscreen.h"
@@ -73,7 +74,7 @@ void func_80281D00(void) {
             gIsInQuitToMenuTransition = 0;
             gGamestateNext = gGotoMenu;
         }
-        D_80287554++;
+        NSO_TADD(D_80287554, 1); /* NSO: game time (was D_80287554++;) */
         return;
     }
     func_8028150C();
