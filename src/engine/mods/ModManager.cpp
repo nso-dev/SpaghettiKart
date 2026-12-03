@@ -160,6 +160,58 @@ void SortModsByDependencies() {
     // Core assets that should always be loaded first (at the bottom of the priority stack)
     static const std::vector<std::string> coreAssets = { "mk64-assets", "extended-assets" };
 
+#if defined(NSO_RLGL)   /* NSO: sort indices instead of the mod tuples. Same comparator, same std::sort, so the same
+                         * comparison sequence and the same order (also for the comparator's partial order); the tuple
+                         * sort instantiations (heap/introsort/insertion on ModMetadata) were ~50 KB. */
+    {
+        /* NSO: noinline, so the comparator is not copied into every compare site of the sort */
+        const auto modLess = [](const std::tuple<ModMetadata, std::shared_ptr<Ship::Archive>>& a,
+                 const std::tuple<ModMetadata, std::shared_ptr<Ship::Archive>>& b) __attribute__((noinline)) {
+                  const ModMetadata& metaA = std::get<0>(a);
+                  const ModMetadata& metaB = std::get<0>(b);
+
+                  // Check if either mod is a core asset
+                  auto itA = std::find(coreAssets.begin(), coreAssets.end(), metaA.name);
+                  auto itB = std::find(coreAssets.begin(), coreAssets.end(), metaB.name);
+                  bool isACoreAsset = itA != coreAssets.end();
+                  bool isBCoreAsset = itB != coreAssets.end();
+
+                  // Core assets should come first (lower priority index)
+                  if (isACoreAsset && !isBCoreAsset) {
+                      return true;
+                  }
+                  if (!isACoreAsset && isBCoreAsset) {
+                      return false;
+                  }
+                  // If both are core assets, sort by their order in coreAssets
+                  if (isACoreAsset && isBCoreAsset) {
+                      return itA < itB;
+                  }
+
+                  // If A depends on B, A should come after B
+                  if (metaA.dependencies.contains(metaB.name)) {
+                      return false;
+                  }
+                  // If B depends on A, B should come after A
+                  if (metaB.dependencies.contains(metaA.name)) {
+                      return true;
+                  }
+                  // Otherwise, maintain original order
+                  return false;
+              };
+        std::vector<size_t> order(Mods.size());
+        for (size_t i = 0; i < order.size(); i++) {
+            order[i] = i;
+        }
+        std::sort(order.begin(), order.end(), [&modLess](size_t x, size_t y) { return modLess(Mods[x], Mods[y]); });
+        std::vector<std::tuple<ModMetadata, std::shared_ptr<Ship::Archive>>> sorted;
+        sorted.reserve(Mods.size());
+        for (size_t i : order) {
+            sorted.push_back(std::move(Mods[i]));
+        }
+        Mods = std::move(sorted);
+    }
+#else
     std::sort(Mods.begin(), Mods.end(),
               [](const std::tuple<ModMetadata, std::shared_ptr<Ship::Archive>>& a,
                  const std::tuple<ModMetadata, std::shared_ptr<Ship::Archive>>& b) {
@@ -195,6 +247,7 @@ void SortModsByDependencies() {
                   // Otherwise, maintain original order
                   return false;
               });
+#endif
 }
 
 void AddModMetadata(const ModMetadata& metadata, const std::shared_ptr<Ship::Archive>& archive) {
