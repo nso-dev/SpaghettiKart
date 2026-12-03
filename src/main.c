@@ -730,6 +730,27 @@ static void nso_rumble_surfaces(void) {
     }
 }
 
+/* NSO rumble: crashes. A wall or kart bump cuts the speed in one tick (p->speed, a ratio, so it holds at any FPS);
+ * the pulse grows with the drop. Hits by items/obstacles already pulse through apply_triggers (the strongest wins). */
+static void nso_rumble_crashes(void) {
+    static f32 prevSpeed[4];
+    static s32 cooldown[4];
+    for (s32 i = 0; i < 4; i++) {
+        Player* p = &gPlayers[i];
+        f32 prev = prevSpeed[i];
+        prevSpeed[i] = p->speed;
+        if (cooldown[i] > 0) cooldown[i]--;
+        if ((p->type & PLAYER_EXISTS) == 0 || (p->type & PLAYER_HUMAN) == 0) continue;
+        if (prev < 1.5f || cooldown[i] > 0) continue;
+        f32 drop = (prev - p->speed) / prev;
+        if (drop < 0.15f || p->speed < prev * 0.05f) continue;   /* not a bump; or a respawn / stop */
+        f32 level = 0.35f + drop;
+        if (level > 0.9f) level = 0.9f;
+        nso_rumble(i, level, 0.18f);
+        cooldown[i] = 12;
+    }
+}
+
 void race_logic_loop(void) {
     ClearMatrixPools();
     ClearObjectsMatrixPool();
@@ -786,6 +807,7 @@ void race_logic_loop(void) {
         }
         gGameTimeScale = frameTimeScale;
         nso_rumble_surfaces();
+        nso_rumble_crashes();
         if (Editor_IsPaused() == false) {
             func_80022744();
         }
