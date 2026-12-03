@@ -5610,9 +5610,20 @@ void func_8009DB8C(void) {
     } else {
         var_s0 = 0;
         var_s3 = 0;
-        while (var_s3 < (0x4B0U / gTransitionDuration[4])) {
+        /* NSO: the timer can advance slower than once per rendered frame (FPS > 30) while this paints a share
+         * of the cells every frame; the buffer then fills and the loop below never reaches its quota (hang).
+         * Never ask for more cells than are still empty. */
+        u32 nsoQuota = 0x4B0U / (gTransitionDuration[4] ? gTransitionDuration[4] : 1);
+        u32 nsoFree = 0;
+        for (s32 nsoI = 0; nsoI < 0x4B0; nsoI++) {
+            nsoFree += (sTKMK00_LowResBuffer[nsoI] == 0);
+        }
+        if (nsoQuota > nsoFree) {
+            nsoQuota = nsoFree;
+        }
+        while (var_s3 < nsoQuota) {
             if ((sTKMK00_LowResBuffer[var_s0] == 0) &&
-                (random_int((0x4B0U - gCurrentTransitionTime[4]) / gTransitionDuration[4]) == 0)) {
+                (random_int((0x4B0U - gCurrentTransitionTime[4]) / (gTransitionDuration[4] ? gTransitionDuration[4] : 1)) == 0)) {
                 var_s3 += 1;
                 sTKMK00_LowResBuffer[var_s0] = 1;
             }
