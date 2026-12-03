@@ -83,8 +83,10 @@ static s32 scale_integer_step(const void* address, s32 target, s32 step) {
 #include "engine/Matrix.h"
 #include "port/interpolation/FrameInterpolation.h"
 
+#if !defined(NSO_RLGL)   /* NSO: interpolation engine is stubbed; do not allocate the 256 KiB stack */
 Mat4 sInterpolationMatrixStack[0x1000];
 Mat4* gInterpolationMatrix = &sInterpolationMatrixStack[0];
+#endif
 
 UNUSED void operator_or(s32* arg0, s32 arg1) {
     *arg0 = (s32) (*arg0 | arg1);
