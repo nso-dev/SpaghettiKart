@@ -13,8 +13,11 @@ else()
 endif()
 
 if(NOT CMAKE_SYSTEM_NAME MATCHES "NintendoSwitch|CafeOS")
-  set(ADDITIONAL_LIBRARY_DEPENDENCIES Ogg::ogg Vorbis::vorbis
-                                      Vorbis::vorbisenc Vorbis::vorbisfile)
+  # NSO_RLGL: the module has no remaining vorbis/ogg symbols; keep find_package above for headers if needed.
+  if(NOT CMAKE_CXX_FLAGS MATCHES "NSO_RLGL")
+    set(ADDITIONAL_LIBRARY_DEPENDENCIES Ogg::ogg Vorbis::vorbis
+                                        Vorbis::vorbisenc Vorbis::vorbisfile)
+  endif()
 endif()
 
 if(UNIX AND NOT APPLE)
@@ -23,7 +26,9 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(${PROJECT_NAME} PRIVATE ${GLESv2_LIBRARY})
   else()
     find_package(OpenGL REQUIRED)
-    target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL)
+    if(NOT CMAKE_CXX_FLAGS MATCHES "NSO_RLGL")
+      target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL)
+    endif()
   endif()
 endif()
 
