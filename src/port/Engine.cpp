@@ -592,7 +592,7 @@ void GameEngine::HandleAudioThread() {
 }
 
 void GameEngine::StartAudioFrame() {
-#ifdef NSO_CORE_GL
+#ifdef NSO_RLGL
     /* NSO: no audio thread; the sound frame is made here, on NSO's frame() call, and the module
      * hands the samples to NSO's audio_pull */
     AudioFrame();
@@ -607,7 +607,7 @@ void GameEngine::StartAudioFrame() {
 }
 
 void GameEngine::EndAudioFrame() {
-#ifdef NSO_CORE_GL
+#ifdef NSO_RLGL
     return;   /* made in StartAudioFrame */
 #endif
     {
@@ -645,7 +645,7 @@ void GameEngine::AudioInit() {
         SPDLOG_INFO("Loaded sequence: {}", sequence);
     }
 
-#ifndef NSO_CORE_GL   /* NSO: sound frames are made inline (StartAudioFrame) */
+#ifndef NSO_RLGL   /* NSO: sound frames are made inline (StartAudioFrame) */
     if (!audio.running) {
         audio.running = true;
         audio.thread = std::thread(HandleAudioThread);
