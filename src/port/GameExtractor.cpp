@@ -124,6 +124,9 @@ bool GameExtractor::SelectGameFromUI() {
 #endif
 }
 
+#if defined(NSO_RLGL)   /* NSO: only SelectGameFromUI calls this, and that function already returns false under NSO_RLGL */
+void GameExtractor::GetRoms(std::vector<std::string>& roms) {}
+#else
 void GameExtractor::GetRoms(std::vector<std::string>& roms) {
 #ifdef _WIN32
     WIN32_FIND_DATAA ffd;
@@ -179,6 +182,7 @@ void GameExtractor::GetRoms(std::vector<std::string>& roms) {
 #endif
 }
 
+#endif
 std::optional<std::string> GameExtractor::ValidateChecksum() const {
 #if defined(NSO_RLGL)   /* NSO: no Torch Cartridge in the module */
     return std::nullopt;
